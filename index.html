@@ -96,12 +96,12 @@
     .breadcrumb { color:var(--muted); font-size:12px; }
     .breadcrumb b { color:var(--text); font-weight:600; margin-left:8px; }
     .top-actions { display:flex; align-items:center; gap:8px; }
-    .search-button,.top-button,.theme-select { min-height:38px; display:inline-flex; align-items:center; gap:8px; padding:8px 11px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--muted); font-size:11px; }
+    .search-button,.top-button,.theme-select { height:44px; min-height:44px; box-sizing:border-box; display:inline-flex; align-items:center; gap:8px; padding:8px 11px; border:1px solid var(--line); border-radius:9px; background:var(--panel); color:var(--muted); font-size:11px; }
     .search-button:hover,.top-button:hover,.theme-select:hover { color:var(--text); border-color:var(--accent); }
     .top-button[hidden] { display:none; }
     .search-button svg,.top-button svg { width:15px; height:15px; }
     kbd { border:1px solid var(--line); border-radius:4px; padding:1px 5px; color:var(--muted); font-size:9px; font-family:inherit; }
-    .theme-select { max-width:145px; padding-right:7px; color:var(--text); }
+    .theme-select { max-width:145px; padding:8px 11px; color:var(--text); align-self:center; }
     .theme-select select { border:0; outline:0; color:inherit; background:transparent; font-size:11px; max-width:105px; cursor:pointer; }
     .theme-select option { background:var(--panel); color:var(--text); }
     .heading-row { display:flex; align-items:flex-end; justify-content:space-between; gap:20px; margin-bottom:21px; padding-bottom:17px; border-bottom:1px solid var(--line); }
@@ -346,7 +346,7 @@
       .breadcrumb { font-size:10px; }
       .search-button { width:37px; padding:8px; justify-content:center; }
       .search-button .search-label,.search-button kbd { display:none; }
-      .theme-select { max-width:108px; min-height:36px; padding:7px; }
+      .theme-select { max-width:108px; height:44px; min-height:44px; padding:7px; }
       .theme-select select { max-width:77px; }
       .top-actions { gap:5px; }
       .heading-row { margin-bottom:16px; padding-bottom:13px; }
