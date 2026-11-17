@@ -424,6 +424,15 @@
       const timeLabel = time => { const [h,m]=time.split(':').map(Number); const ap=h>=12?'PM':'AM'; return `${h%12||12}:${String(m).padStart(2,'0')} ${ap}`; };
       const durationLabel = n => n>=60 ? `${Math.floor(n/60)}h ${n%60}m` : `${n}m`;
       const uid = () => Math.random().toString(36).slice(2,9);
+      const PERSONAL_STUDY_PLAN = {
+        1:[{course:'phy',topic:'Applied Physics'},{course:'cal',topic:'Calculus I'}],
+        2:[{course:'cir',topic:'Circuits'},{course:'cmp',topic:'Programming'}],
+        3:[{course:'cal',topic:'Calculus I'},{course:'drw',topic:'Drawing'}],
+        4:[{course:'phy',topic:'Applied Physics'},{course:'cir',topic:'Circuits'}],
+        5:[{course:'cmp',topic:'Programming'},{course:'drw',topic:'Drawing',note:'Lighter session'}],
+        6:[{course:'cal',topic:'Calculus problems',duration:90},{course:'cir',topic:'Circuits problems',duration:90},{course:'drw',topic:'Drawing sheets',duration:90},{course:'ele',topic:'Safety notes',duration:30}],
+        0:[{course:'cmp',topic:'Programming practice',duration:60},{course:'phy',topic:'Physics weekly review',duration:60},{course:'wrk',topic:'Workshop notes',duration:30},{course:'all',topic:'Assignments and plan the week',note:'Keep the rest of Sunday light'}]
+      };
       const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
       const themeNames = {black:'AMOLED Black',graphite:'Graphite',forest:'Forest',midnight:'Midnight Blue',light:'Light'};
       const pageInfo = [
@@ -560,13 +569,9 @@
 
       const todayStudyBlocks = () => {
         const weekday=new Date().getDay();
-        const personal=(data.studyRoutine||[]).filter(x=>Number(x.day)===weekday).sort((a,b)=>minutes(a.start)-minutes(b.start));
-        if(personal.length)return personal.map(x=>({course:x.course,start:minutes(x.start),end:minutes(x.end),topic:x.topic||'Planned study session',personal:true}));
-        const priorities=suggestionList().slice(0,2), classes=scheduleToday();
-        let cursor=Math.max(12*60,...classes.map(x=>minutes(x.end)+60));
-        const officeStart=minutes(data.officeStart||'16:00'),officeEnd=officeStart+120,blocks=[];
-        priorities.forEach(item=>{if(cursor<officeEnd&&cursor+90>officeStart)cursor=officeEnd;if(cursor+90>22*60)return;blocks.push({course:item.course,start:cursor,end:cursor+90,topic:item.reason,personal:false});cursor+=105;});
-        return blocks;
+        const base=(PERSONAL_STUDY_PLAN[weekday]||[]).map(x=>({...x,personal:true}));
+        const extras=(data.studyRoutine||[]).filter(x=>Number(x.day)===weekday).map(x=>({...x,course:x.course,topic:x.topic||'Personal study block',personal:true,extra:true}));
+        return [...base,...extras];
       };
       function renderSidebar(){
         const pending=data.tasks.filter(t=>!t.done).length;
@@ -627,7 +632,7 @@
                 ${agenda.length?`<div class="agenda-list">${agenda.map(item=>`<div class="agenda-item ${minutes(item.start)<=nowMin&&minutes(item.end)>nowMin?'current':''}"><div class="agenda-time">${timeLabel(item.start)}<small>${timeLabel(item.end)}</small></div><div class="agenda-body" style="--course-color:${escapeHTML(course(item.course).color)}"><strong>${escapeHTML(course(item.course).name)}</strong><p>${escapeHTML(item.room||course(item.course).code)} ${minutes(item.start)<=nowMin&&minutes(item.end)>nowMin?'<span class="pill accent" style="margin-left:5px">Now</span>':''}</p></div></div>`).join('')}</div>`:`<div class="empty-state">No classes scheduled for today.</div>`}
               </section>
               <section class="card">${panelTitle("Today's study routine","Your study blocks, planned around today's classes", '<button class="subtle-link" data-page="study-routine">Edit routine</button>')}
-                ${studyBlocks.length?`<div class="agenda-list">${studyBlocks.map(item=>{const t=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;return `<div class="agenda-item"><div class="agenda-time">${timeLabel(t(item.start))}<small>${timeLabel(t(item.end))}</small></div><div class="agenda-body" style="--course-color:${escapeHTML(course(item.course).color)}"><strong>${escapeHTML(course(item.course).name)}</strong><p>${escapeHTML(item.topic)} &middot; ${item.personal?'Your weekly plan':'Suggested focus, 90 minutes'}</p></div><button class="icon-btn" data-action="start-suggestion" data-course="${escapeHTML(item.course)}" aria-label="Start studying ${escapeHTML(course(item.course).name)}">${icon('arrow',14)}</button></div>`}).join('')}</div>`:'<div class="empty-state">No study blocks left in today&#39;s schedule. Plan another day in Study Routine.</div>'}
+                ${studyBlocks.map((item,i)=>`<div class="suggestion-row"><span class="suggestion-number">0${i+1}</span><div class="suggestion-copy"><strong>${escapeHTML(item.topic)}</strong><small>${item.duration?`${item.duration} minutes`:escapeHTML(item.note||'Study session')}</small></div>${item.course!=='all'?`<button class="icon-btn" data-action="start-suggestion" data-course="${escapeHTML(item.course)}" aria-label="Start studying ${escapeHTML(item.topic)}">${icon('arrow',14)}</button>`:''}</div>`).join('')}<button class="btn ghost" style="width:100%;margin-top:10px" data-page="study-routine">View full weekly routine</button>
               </section>
               <section class="card">${panelTitle('Your priorities','The nearest unfinished items', '<button class="subtle-link" data-page="assignments">All assignments →</button>')}
                 ${taskItems.length?`<div class="task-list">${taskItems.map(t=>taskHTML(t)).join('')}</div>`:'<div class="empty-state">Nothing pending. Add a task when something needs your attention.</div>'}
@@ -650,25 +655,14 @@
       }
       function taskHTML(t){return `<div class="task-row"><input class="task-check" type="checkbox" data-task-toggle="${escapeHTML(t.id)}" ${t.done?'checked':''} aria-label="Mark ${escapeHTML(t.title)} ${t.done?'incomplete':'complete'}"><div class="task-main"><span class="task-title ${t.done?'done':''}">${escapeHTML(t.title)}</span><div class="task-meta">${courseTag(t.course)}<span class="pill ${dueClass(t.due)}">${escapeHTML(dueLabel(t.due))}</span>${t.priority?`<span class="tiny">${escapeHTML(t.priority)} priority</span>`:''}</div></div><button class="icon-btn" data-action="delete-task" data-id="${escapeHTML(t.id)}" aria-label="Delete task">${icon('trash',13)}</button></div>`;}
       function renderStudyRoutine(){
-        const suggested=suggestionList();
-        const days=[1,2,3,4,5,6,0];
-        const planned=data.studyRoutine||[];
-        const suggestionsCard=`<section class="card">${panelTitle('Study subjects for this week','Prioritized by upcoming assignments and the subjects you have studied least')}${suggested.length?`<div class="section-grid">${suggested.slice(0,3).map((item,i)=>`<div class="card" style="background:var(--panel-2);box-shadow:none"><div class="row space-between"><span class="pill">Priority ${i+1}</span>${courseTag(item.course)}</div><h3 style="margin:12px 0 5px">${escapeHTML(course(item.course).name)}</h3><p class="muted small">${escapeHTML(item.reason)}</p><button class="btn" data-action="start-suggestion" data-course="${escapeHTML(item.course)}">Start studying</button></div>`).join('')}</div>`:'<div class="empty-state">Your study subjects will appear here.</div>'}</section>`;
-        const weekly=`<section class="card">${panelTitle('Weekly study routine','Suggested 90-minute study sessions, arranged around your classes and office hours. Add your own blocks below.')}<div class="section-grid">${days.map(day=>{
-          const classes=data.timetable.filter(x=>Number(x.day)===day);
-          let cursor=Math.max(12*60,...classes.map(x=>minutes(x.end)+60));
-          const officeStart=minutes(data.officeStart||'16:00'),officeEnd=officeStart+120;
-          const ordered=suggested.length?suggested:data.courses.map(c=>({course:c.id,reason:'Weekly subject review'}));
-          const second=ordered.filter(x=>x.course!==ordered[0]?.course);
-          const picks=ordered.length?[ordered[0],...(second.length?[second[day%second.length]]:[])]:[];
-          const generated=[];
-          picks.forEach(item=>{if(cursor<officeEnd&&cursor+90>officeStart)cursor=officeEnd;if(cursor+90>22*60)return;generated.push({id:`suggested-${day}-${item.course}`,course:item.course,start:`${String(Math.floor(cursor/60)).padStart(2,'0')}:${String(cursor%60).padStart(2,'0')}`,end:`${String(Math.floor((cursor+90)/60)).padStart(2,'0')}:${String((cursor+90)%60).padStart(2,'0')}`,topic:item.reason||'Weekly subject review',suggested:true});cursor+=105;});
-          const custom=planned.filter(x=>Number(x.day)===day).map(x=>({...x,suggested:false}));
-          const entries=[...custom,...generated.filter(g=>!custom.some(x=>minutes(x.start)<minutes(g.end)&&minutes(x.end)>minutes(g.start)))].sort((a,b)=>minutes(a.start)-minutes(b.start));
-          return `<div class="card" style="background:var(--panel-2);box-shadow:none"><div class="row space-between" style="margin-bottom:10px"><strong>${dayNames[day]}</strong><span class="pill">${entries.length} study blocks</span></div>${entries.map(x=>`<div class="agenda-item" style="grid-template-columns:75px minmax(0,1fr) auto"><div class="agenda-time">${timeLabel(x.start)}<small>${timeLabel(x.end)}</small></div><div class="agenda-body" style="--course-color:${escapeHTML(course(x.course).color)}"><strong>${escapeHTML(course(x.course).name)}</strong><p>${escapeHTML(x.topic||'Study session')} ? ${x.suggested?'Suggested':'Your plan'}</p></div>${x.suggested?`<button class="icon-btn" data-action="start-suggestion" data-course="${escapeHTML(x.course)}" aria-label="Start studying ${escapeHTML(course(x.course).name)}">${icon('arrow',13)}</button>`:`<button class="icon-btn" data-action="delete-study-session" data-id="${escapeHTML(x.id)}" aria-label="Remove study block">${icon('trash',13)}</button>`}</div>`).join('')||'<div class="empty-state" style="padding:12px 0">No study time available that day</div>'}</div>`;
+        const dayOrder=[1,2,3,4,5,6,0];
+        const custom=data.studyRoutine||[];
+        const weekly=`<section class="card">${panelTitle('Your weekly study routine','Your personal subject plan, in the order you gave it. Saturday morning is for problem sets; Sunday stays light.')}<div class="section-grid">${dayOrder.map(day=>{
+          const items=[...(PERSONAL_STUDY_PLAN[day]||[]).map((x,i)=>({...x,id:`personal-${day}-${i}`,personal:true})),...custom.filter(x=>Number(x.day)===day).map(x=>({...x,personal:false}))];
+          return `<div class="card" style="background:var(--panel-2);box-shadow:none"><div class="row space-between" style="margin-bottom:10px"><strong>${dayNames[day]}</strong><span class="pill">${items.length} sessions</span></div>${items.map((x,i)=>`<div class="suggestion-row"><span class="suggestion-number">0${i+1}</span><div class="suggestion-copy"><strong>${escapeHTML(x.topic||course(x.course).name)}</strong><small>${x.duration?`${x.duration} min`:escapeHTML(x.note||'Study session')}${x.personal?'':' - Your added block'}</small></div>${x.course!=='all'?`<button class="icon-btn" data-action="start-suggestion" data-course="${escapeHTML(x.course)}" aria-label="Start studying ${escapeHTML(x.topic||course(x.course).name)}">${icon('arrow',13)}</button>`:''}${!x.personal?`<button class="icon-btn" data-action="delete-study-session" data-id="${escapeHTML(x.id)}" aria-label="Remove your study block">${icon('trash',13)}</button>`:''}</div>`).join('')}</div>`;
         }).join('')}</div></section>`;
-        const add=`<section class="card">${panelTitle('Add your own study block','Your saved session appears alongside the suggested routine')}<form class="inline-form" data-form="study-session"><select name="course" aria-label="Subject">${courseOptions(data.courses[0]?.id)}</select><select name="day" aria-label="Day">${dayNames.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select><input type="time" name="start" value="16:00" required aria-label="Start time"><input type="time" name="end" value="17:00" required aria-label="End time"><input name="topic" placeholder="What will you study? (optional)" maxlength="80"><button class="btn" type="submit">${icon('plus',13)} Add study block</button></form></section>`;
-        return `${suggestionsCard}${weekly}${add}`;
+        const add=`<section class="card">${panelTitle('Add an extra study block','Add a personal session to any day')}<form class="inline-form" data-form="study-session"><select name="course" aria-label="Subject">${courseOptions(data.courses[0]?.id)}</select><select name="day" aria-label="Day">${dayNames.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select><input type="time" name="start" value="16:00" required aria-label="Start time"><input type="time" name="end" value="17:00" required aria-label="End time"><input name="topic" placeholder="What will you study? (optional)" maxlength="80"><button class="btn" type="submit">${icon('plus',13)} Add study block</button></form></section>`;
+        return `${weekly}${add}`;
       }
       function renderTimetable(){
         const days=[1,2,3,4,5,6,0];
