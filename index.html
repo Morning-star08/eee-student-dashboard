@@ -454,7 +454,7 @@
       const baseData = () => ({
         theme:'black', profile:{name:'Krish',program:'Electrical Engineering ? Semester I'}, weeklyGoal:20,
         courses:COURSE_SEED.map(c=>({...c,progress:0,grade:'?',attendance:0,topicsDone:0,topicsTotal:10})),
-        timetable:[],tasks:[],exams:[],resources:[
+        timetable:[],tasks:[],exams:[],attendanceGoal:80,officeStart:'16:00',resources:[
           {id:uid(),title:'Applied Physics assignments',course:'phy',url:'/assigments/Physis.pdf',favorite:false},
           {id:uid(),title:'Applied Physics reference book',course:'phy',url:'/PDFs/Applied Physics/applied physics book (1).pdf',favorite:false},
           {id:uid(),title:'Applied Physics notes',course:'phy',url:'/PDFs/Applied Physics/pdf_1731664287.pdf',favorite:false},
@@ -476,7 +476,7 @@
       const migrateLegacy = old => {
         if(!old||!Array.isArray(old.sub))return null;
         const d=baseData(), idMap={phy:'phy',cir:'cir',cal:'cal',cmp:'cmp',ele:'ele',drw:'drw',wrk:'wrk'};
-        d.profile.name=old.name||'Krish'; d.weeklyGoal=Number(old.goal)||20; d.theme=old.th==='light'?'light':'black'; d.notes=old.notes||'';
+        d.profile.name=old.name||'Krish'; d.weeklyGoal=Number(old.goal)||20; d.attendanceGoal=Number(old.ag)||80; d.officeStart=old.office||'16:00'; d.habits=old.hab||{}; d.theme=old.th==='light'?'light':'black'; d.notes=old.notes||'';
         d.timetable=(old.tt||[]).map(x=>({id:uid(),day:Number(x.d),start:x.s,end:x.e,course:idMap[x.sub]||'phy',room:x.room||''}));
         d.tasks=(old.tasks||[]).map(x=>({id:uid(),title:x.t||'Assignment',course:idMap[x.sub]||'phy',due:x.due||'',done:!!x.done,priority:'Medium'}));
         d.exams=(old.exams||[]).map(x=>({id:uid(),title:x.name||'Exam',course:idMap[x.sub]||'phy',date:x.date||today(),kind:'Exam'}));
