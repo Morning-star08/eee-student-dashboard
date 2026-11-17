@@ -86,7 +86,7 @@ let c=end+(d==6?0:60);[['Study: '+ls[0].name,90,ls[0].color],['Study: '+ls[1].na
 P.sort((a,b)=>a.s-b.s);
 const plan=P.map(x=>x.h.replace('class="blk "',nm>=x.s&&nm<x.e?'class="blk now"':'class="blk "')).join('');
 const tk=(window.dueList?dueList():[]).slice(0,4);
-const ex=S.exams.map((x,i)=>({...x,i,n:dl(x.date)})).filter(x=>x.n>=0).sort((a,b)=>a.n-b.n).slice(0,3);
+const ex=[...S.exams.map((x,i)=>({...x,i,n:dl(x.date)})),...(S.calendarEvents||[]).filter(x=>x.type==='exam').map(x=>({...x,name:x.title,n:dl(x.date)}))].filter(x=>x.n>=0).sort((a,b)=>a.n-b.n).slice(0,3);
 const mn=S.logs.filter(l=>l.date==td).reduce((a,l)=>a+l.min,0);
 const ws=S.sub.map(s=>({s,c:calc(s.id)})).filter(x=>x.c.cur!=null).sort((a,b)=>a.c.cur-b.c.cur)[0];
 const hr=n.getHours();
@@ -218,27 +218,39 @@ const pd=()=>S.pd=S.pd||{};
 const pk=()=>(window.AP||[]).map(p=>{const t=S.tasks.filter(x=>x.pack===p.id),d=t.filter(x=>x.done).length;return{...p,all:t.length,done:d,fin:t.length>0&&d==t.length,due:pd()[p.id]||''}});
 const evs=()=>{const e=[];pk().forEach(p=>p.due&&e.push({date:p.due,sub:p.sub,t:p.title,k:'a',fin:p.fin,sub2:p.done+'/'+p.all+' steps'}));
 S.tasks.filter(x=>!x.pack&&x.due).forEach(x=>e.push({date:x.due,sub:x.sub,t:x.t,k:'t',fin:x.done}));
-S.exams.forEach(x=>x.date&&e.push({date:x.date,sub:x.sub,t:x.name,k:'e',fin:dl(x.date)<0}));return e};
-window.packDue=()=>{const o={};pk().forEach(p=>{if(p.due&&!p.fin){const n=dl(p.due);if(o[p.sub]==null||n<o[p.sub])o[p.sub]=n}});return o};
-window.dueList=()=>evs().filter(x=>x.k!='e'&&!x.fin).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({sub:x.sub,t:x.t,due:x.date}));
+S.exams.forEach(x=>x.date&&e.push({date:x.date,sub:x.sub,t:x.name,k:'e',fin:dl(x.date)<0}));
+(S.calendarEvents||[]).forEach(x=>e.push({date:x.date,sub:x.sub||'gen',t:x.title,k:'u',kind:x.type,id:x.id,fin:dl(x.date)<0}));return e};
+window.packDue=()=>{const o={};pk().forEach(p=>{if(p.due&&!p.fin){const n=dl(p.due);if(o[p.sub]==null||n<o[p.sub])o[p.sub]=n}});(S.calendarEvents||[]).filter(x=>x.type==='assignment').forEach(x=>{const n=dl(x.date);if(o[x.sub]==null||n<o[x.sub])o[x.sub]=n});return o};
+window.dueList=()=>evs().filter(x=>(x.k!='e'&&(x.k!='u'||x.kind==='assignment'))&&!x.fin).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({sub:x.sub,t:x.t,due:x.date}));
+window.addCalendarEvent=()=>{const title=v('ceTitle').trim(),date=v('ceDate');if(!title||!date)return;S.calendarEvents=S.calendarEvents||[];S.calendarEvents.push({id:crypto.randomUUID?crypto.randomUUID():String(Date.now()),title,date,type:v('ceType'),sub:v('ceSub')||'gen'});go()};
+window.removeCalendarEvent=id=>{S.calendarEvents=(S.calendarEvents||[]).filter(x=>x.id!==id);go()};
 window.dueTag=id=>{const d=pd()[id];if(!d)return'<span class=chip style="--c:var(--mut)">No deadline</span>';const n=dl(d);return`<span class=chip style="--c:${n<0?'var(--bad)':n<=3?'var(--acc)':'var(--ok)'}">${d} · ${n<0?'overdue':n==0?'today':n+'d left'}</span>`};
 window.setPD=(id,v)=>{pd()[id]=v;go()};
 window.selD=d=>{S.cd=d;go()};
 window.calNav=n=>{const t=iso(now()),[Y,M]=(S.cm||t.slice(0,7)).split('-').map(Number),d=new Date(Y,M-1+n,1);S.cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');go()};
 window.calToday=()=>{S.cm=null;S.cd=null;go()};
 const row=x=>{const n=dl(x.date),lab=n==0?'today':n>0?n+'d':x.fin?'':'overdue';return`<div class=li><span class="${x.fin?'done':''}">${x.k=='e'?'<span class=chip style="--c:var(--bad)">EXAM</span> ':''}${chip(x.sub)} ${esc(x.t)}${x.sub2?` <span class="mut sm">· ${x.sub2}</span>`:''}</span><span class="sm ${!x.fin&&n<0?'late':'mut'}">${x.date.slice(5)}${lab?' · '+lab:''}</span></div>`};
+const customRow=x=>{const n=dl(x.date),lab=n===0?'today':n>0?n+'d':x.fin?'':'overdue',label=x.kind==='exam'?'EXAM':x.kind==='assignment'?'ASSIGNMENT':'REMINDER',color=x.kind==='exam'?'var(--bad)':x.kind==='assignment'?'var(--ok)':'var(--acc)';return`<div class=li><span class="${x.fin?'done':''}"><span class=chip style="--c:${color}">${label}</span> ${chip(x.sub)} ${esc(x.t)}</span><span class=row><span class="sm ${!x.fin&&n<0?'late':'mut'}">${x.date.slice(5)}${lab?' · '+lab:''}</span><button class=x onclick="removeCalendarEvent('${esc(x.id)}')" aria-label="Delete ${esc(x.t)}">×</button></span></div>`};
 V.cld=()=>{const td=iso(now()),m=S.cm||td.slice(0,7),[Y,M]=m.split('-').map(Number),first=new Date(Y,M-1,1).getDay(),dim=new Date(Y,M,0).getDate(),E=evs(),sel=S.cd||td,by={};
 E.forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
 let cells='';for(let i=0;i<first;i++)cells+='<div></div>';
-for(let d=1;d<=dim;d++){const ds=m+'-'+String(d).padStart(2,'0'),L=by[ds]||[];cells+=`<button class="cd ${ds==td?'tdy':''} ${ds==sel?'sel':''}" onclick="selD('${ds}')" aria-label="${ds}"><b>${d}</b><span>${L.slice(0,6).map(x=>`<i class="${x.k=='e'?'ex':''}" style="background:${sb(x.sub).color};${x.fin?'opacity:.35':''}"></i>`).join('')}</span></button>`}
+for(let d=1;d<=dim;d++){const ds=m+'-'+String(d).padStart(2,'0'),L=by[ds]||[];cells+=`<button class="cd ${ds==td?'tdy':''} ${ds==sel?'sel':''}" onclick="selD('${ds}')" aria-label="${ds}"><b>${d}</b><span>${L.slice(0,6).map(x=>`<i class="${x.k=='e'||x.kind=='exam'?'ex':''}" style="background:${sb(x.sub).color};${x.fin?'opacity:.35':''}"></i>`).join('')}</span></button>`}
 const up=E.filter(x=>!x.fin).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8),day=E.filter(x=>x.date==sel);
 return`<div class=c><h1 style="font-size:34px;margin-bottom:4px">Deadline calendar</h1><p class=mut>Set a deadline for each assignment. It shows on the calendar, in Due soon on Today, and decides which subject gets your first study block.</p></div>
 <div class=c><h2>Assignment deadlines</h2>${pk().map(p=>`<div class=li style="flex-wrap:wrap"><span class="${p.fin?'done':''}">${chip(p.sub)} ${esc(p.title)} <span class="mut sm">${p.done}/${p.all}</span></span><span class=row>${dueTag(p.id)}<input type=date value="${p.due}" onchange="setPD('${p.id}',this.value)" aria-label="Deadline for ${esc(p.title)}"></span></div>`).join('')||'<p class=mut>No assignments found.</p>'}</div>
 <div class=g><div class=c><div class="row sb" style="margin-bottom:10px"><button class="b g2" onclick="calNav(-1)" aria-label="Previous month">‹</button><h2 style="margin:0">${new Date(Y,M-1).toLocaleString('en',{month:'long',year:'numeric'})}</h2><button class="b g2" onclick="calNav(1)" aria-label="Next month">›</button></div>
 <div class=cal7>${DN.map(x=>`<small>${x.slice(0,3)}</small>`).join('')}${cells}</div>
 <div class="row sb sm mut" style="margin-top:10px"><span>Square = assignment or task · circle = exam</span><button class="b g2" onclick="calToday()">Today</button></div></div>
-<div><div class=c><h2>${sel==td?'Today':sel}</h2>${day.map(row).join('')||'<p class=mut>Nothing due on this day.</p>'}</div><div class=c><h2>Coming up</h2>${up.map(row).join('')||'<p class=mut>Set a deadline above to see it here.</p>'}</div></div></div>`};
+<div><div class=c><h2>${sel==td?'Today':sel}</h2>${day.map(x=>x.k==='u'?customRow(x):row(x)).join('')||'<p class=mut>Nothing due on this day.</p>'}</div><div class=c><h2>Coming up</h2>${up.map(x=>x.k==='u'?customRow(x):row(x)).join('')||'<p class=mut>Set a deadline above to see it here.</p>'}</div></div></div>`};
 R();
+})();
+</script>
+<script>
+(()=>{
+ const baseCalendar=V.cld;
+ const eventForm=`<div class=c><h2>Add an event</h2><div class=row><select id=ceType aria-label="Event type"><option value=exam>Exam</option><option value=assignment>Assignment due</option><option value=reminder>Reminder</option></select><input class=f id=ceTitle maxlength=120 placeholder="Event name"><select id=ceSub aria-label="Subject"><option value=gen>General</option>${opts()}</select><input id=ceDate type=date aria-label="Event date"><button class=b onclick="addCalendarEvent()">Add event</button></div><p class="mut sm" style="margin-top:8px">Exams and assignment deadlines also appear on Today. Reminders stay on your calendar.</p></div>`;
+ V.cld=()=>baseCalendar().replace('<div class=c><h2>Assignment deadlines</h2>',eventForm+'<div class=c><h2>Assignment deadlines</h2>');
+ R();
 })();
 </script>
 <script>
