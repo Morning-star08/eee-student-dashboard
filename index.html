@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
-  <title>Student Desk — Dashboard Prototype</title>
+  <title>EEE — Student Desk</title>
+  <script src="/supabase-config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     /*
       STUDENT DESK — standalone front-end prototype for Codex integration.
@@ -399,6 +401,16 @@
     (() => {
       'use strict';
       const STORAGE_KEY = 'studentDeskPrototypeV1';
+      const LEGACY_KEY = 'drawing-sheet-v1';
+      const COURSE_SEED = [
+        {id:'phy',code:'PHY 110',name:'Applied Physics',credits:3,color:'#ff9b8f'},
+        {id:'cir',code:'ELE 130',name:'Basic Electrical Circuits',credits:3,color:'#ffd86b'},
+        {id:'cal',code:'MTH 110',name:'Calculus I',credits:3,color:'#7ee0b0'},
+        {id:'cmp',code:'CMP 112',name:'Computer Programming',credits:3,color:'#8fc4ff'},
+        {id:'ele',code:'ELE 132',name:'Installation Practice and Safety',credits:2,color:'#d2a8ff'},
+        {id:'drw',code:'MEC 116',name:'Engineering Drawing',credits:2,color:'#b6f08a'},
+        {id:'wrk',code:'MEC 136',name:'Engineering Workshop',credits:2,color:'#ffb98a'}
+      ];
       const $ = (s, root=document) => root.querySelector(s);
       const $$ = (s, root=document) => [...root.querySelectorAll(s)];
       const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -440,62 +452,52 @@
       };
       const icon = (name,size=18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]||iconPaths.file}</svg>`;
       const baseData = () => ({
-        theme:'black', profile:{name:'Student',program:'Engineering · Semester I'}, weeklyGoal:20,
-        courses:[
-          {id:'math',code:'MTH 101',name:'Engineering Mathematics I',credits:3,progress:64,grade:'A-',attendance:92,color:'#9dcf82',topicsDone:7,topicsTotal:11},
-          {id:'phy',code:'PHY 101',name:'Engineering Physics',credits:3,progress:48,grade:'B+',attendance:88,color:'#80b9df',topicsDone:6,topicsTotal:12},
-          {id:'chem',code:'CHM 101',name:'Engineering Chemistry',credits:3,progress:72,grade:'A',attendance:95,color:'#d6ae79',topicsDone:8,topicsTotal:11},
-          {id:'draw',code:'ME 101',name:'Engineering Drawing',credits:2,progress:39,grade:'B',attendance:84,color:'#c5a3e8',topicsDone:5,topicsTotal:13},
-          {id:'prog',code:'CMP 101',name:'Computer Programming',credits:3,progress:56,grade:'A-',attendance:90,color:'#e49da5',topicsDone:7,topicsTotal:12}
-        ],
-        timetable:[
-          {id:uid(),day:1,start:'09:00',end:'10:00',course:'math',room:'Room 204'},
-          {id:uid(),day:1,start:'10:15',end:'11:15',course:'phy',room:'Physics Lab'},
-          {id:uid(),day:1,start:'13:00',end:'14:00',course:'draw',room:'Drawing Hall'},
-          {id:uid(),day:2,start:'09:00',end:'10:00',course:'chem',room:'Room 103'},
-          {id:uid(),day:2,start:'10:15',end:'11:15',course:'prog',room:'Computer Lab'},
-          {id:uid(),day:2,start:'12:00',end:'13:00',course:'math',room:'Room 204'},
-          {id:uid(),day:3,start:'09:00',end:'10:00',course:'phy',room:'Room 105'},
-          {id:uid(),day:3,start:'11:00',end:'12:00',course:'draw',room:'Drawing Hall'},
-          {id:uid(),day:3,start:'13:00',end:'14:00',course:'chem',room:'Room 103'},
-          {id:uid(),day:4,start:'09:00',end:'10:00',course:'prog',room:'Computer Lab'},
-          {id:uid(),day:4,start:'10:15',end:'11:15',course:'math',room:'Room 204'},
-          {id:uid(),day:4,start:'13:00',end:'14:00',course:'phy',room:'Room 105'},
-          {id:uid(),day:5,start:'09:00',end:'10:00',course:'chem',room:'Room 103'},
-          {id:uid(),day:5,start:'10:15',end:'11:15',course:'draw',room:'Drawing Hall'}
-        ],
-        tasks:[
-          {id:uid(),title:'Complete limits and continuity problem set',course:'math',due:addDays(1),done:false,priority:'High'},
-          {id:uid(),title:'Revise wave optics notes',course:'phy',due:addDays(3),done:false,priority:'Medium'},
-          {id:uid(),title:'Submit chemical bonding assignment',course:'chem',due:addDays(5),done:false,priority:'High'},
-          {id:uid(),title:'Finish orthographic projection sheet',course:'draw',due:addDays(7),done:false,priority:'Medium'},
-          {id:uid(),title:'Practice conditional statements',course:'prog',due:addDays(-1),done:true,priority:'Low'}
-        ],
-        exams:[
-          {id:uid(),title:'Mathematics unit test',course:'math',date:addDays(9),kind:'Exam'},
-          {id:uid(),title:'Physics lab report',course:'phy',date:addDays(4),kind:'Submission'}
-        ],
-        resources:[
-          {id:uid(),title:'Engineering Mathematics — formula notes',course:'math',url:'https://example.com/math-notes',favorite:true},
-          {id:uid(),title:'Physics laboratory manual',course:'phy',url:'https://example.com/physics-manual',favorite:false},
-          {id:uid(),title:'Chemistry lecture slides',course:'chem',url:'https://example.com/chemistry-slides',favorite:false}
-        ],
-        logs:[
-          {id:uid(),course:'math',minutes:45,date:addDays(-6)},
-          {id:uid(),course:'phy',minutes:35,date:addDays(-5)},
-          {id:uid(),course:'chem',minutes:55,date:addDays(-4)},
-          {id:uid(),course:'math',minutes:60,date:addDays(-3)},
-          {id:uid(),course:'prog',minutes:40,date:addDays(-2)},
-          {id:uid(),course:'draw',minutes:35,date:addDays(-1)},
-          {id:uid(),course:'math',minutes:50,date:today()}
-        ], notes:'Keep today simple: finish the nearest deadline, review one difficult concept, and prepare tomorrow’s materials.'
-      });
+        theme:'black', profile:{name:'Krish',program:'Electrical Engineering ? Semester I'}, weeklyGoal:20,
+        courses:COURSE_SEED.map(c=>({...c,progress:0,grade:'?',attendance:0,topicsDone:0,topicsTotal:10})),
+        timetable:[],tasks:[],exams:[],resources:[
+          {id:uid(),title:'Applied Physics assignments',course:'phy',url:'/assigments/Physis.pdf',favorite:false},
+          {id:uid(),title:'Applied Physics reference book',course:'phy',url:'/PDFs/Applied Physics/applied physics book (1).pdf',favorite:false},
+          {id:uid(),title:'Applied Physics notes',course:'phy',url:'/PDFs/Applied Physics/pdf_1731664287.pdf',favorite:false},
+          {id:uid(),title:'Physics previous questions',course:'phy',url:'/PDFs/Physics_Old_is_Gold (1).pdf',favorite:false},
+          {id:uid(),title:'Calculus I assignments',course:'cal',url:'/assigments/maths.pdf',favorite:false},
+          {id:uid(),title:'Basic Electrical Circuits assignments',course:'cir',url:'/assigments/electrcal_cricuts.pdf',favorite:false},
+          {id:uid(),title:'Basic Electrical Circuits syllabus',course:'cir',url:'/PDFs/Basic_electical_cricuits/BE Sem I - syllabus of bachelor of electrical engineering in pokhara university_.pdf',favorite:false},
+          {id:uid(),title:'Electrical Engineering curriculum',course:'cir',url:'/PDFs/PU_BE_Electrical_Electronics_Curriculum_2022.pdf',favorite:false},
+          {id:uid(),title:'Programming Chapters 1?2',course:'cmp',url:'/PDFs/Programing/Ch-1,2.pdf',favorite:false},
+          {id:uid(),title:'Programming Chapters 7?8',course:'cmp',url:'/PDFs/Programing/Ch-7,8.pdf',favorite:false},
+          {id:uid(),title:'Programming solved problems',course:'cmp',url:'/PDFs/Programing/SolvedProblems.pdf',favorite:false},
+          {id:uid(),title:'Programming exam solutions',course:'cmp',url:'/PDFs/Programing/C exam solutions-PU TECH CLUB (1).pdf',favorite:false},
+          {id:uid(),title:'Electrical Installation Chapter 1',course:'ele',url:'/PDFs/Electrical_installation/Chapter 1.pdf',favorite:false},
+          {id:uid(),title:'Electrical Installation Chapter 2',course:'ele',url:'/PDFs/Electrical_installation/Chapter 2.pdf',favorite:false},
+          {id:uid(),title:'Electrical Installation Chapter 3',course:'ele',url:'/PDFs/Electrical_installation/Chapter_3_New.pdf',favorite:false},
+          {id:uid(),title:'Electrical Installation lab reports',course:'ele',url:'/PDFs/Electrical_installation/rewritten_electrical_lab_reports.docx',favorite:false},
+          {id:uid(),title:'Physics textbook',course:'phy',url:'/PDFs/Applied Physics/applied physics book (1).pdf',favorite:false}
+        ],logs:[],notes:'',grades:{},habits:{}});
+      const migrateLegacy = old => {
+        if(!old||!Array.isArray(old.sub))return null;
+        const d=baseData(), idMap={phy:'phy',cir:'cir',cal:'cal',cmp:'cmp',ele:'ele',drw:'drw',wrk:'wrk'};
+        d.profile.name=old.name||'Krish'; d.weeklyGoal=Number(old.goal)||20; d.theme=old.th==='light'?'light':'black'; d.notes=old.notes||'';
+        d.timetable=(old.tt||[]).map(x=>({id:uid(),day:Number(x.d),start:x.s,end:x.e,course:idMap[x.sub]||'phy',room:x.room||''}));
+        d.tasks=(old.tasks||[]).map(x=>({id:uid(),title:x.t||'Assignment',course:idMap[x.sub]||'phy',due:x.due||'',done:!!x.done,priority:'Medium'}));
+        d.exams=(old.exams||[]).map(x=>({id:uid(),title:x.name||'Exam',course:idMap[x.sub]||'phy',date:x.date||today(),kind:'Exam'}));
+        for(const [sub,items] of Object.entries(old.top||{})){const c=d.courses.find(c=>c.id===sub);if(c){const done=Array.isArray(items)?items.filter(i=>i.d).length:0;c.topicsDone=done;c.topicsTotal=Math.max(10,items?.length||0);c.progress=progressPercent(done,c.topicsTotal);}}
+        for(const [sub,a] of Object.entries(old.att||{})){const c=d.courses.find(c=>c.id===sub);if(c&&a.t)c.attendance=Math.round(100*a.p/a.t);}
+        d.grades=old.marks||{};
+        d.logs=(old.logs||[]).map(x=>({id:uid(),course:idMap[x.sub]||'phy',minutes:Number(x.min)||0,date:x.date||today()}));
+        d.resources=[...d.resources,...(old.res||[]).filter(x=>x.t&&x.u).map(x=>({id:uid(),title:x.t,course:idMap[x.sub]||'phy',url:x.u,favorite:false}))];
+        const packNames={'calculus-i-2026':'Calculus I ? Assignment I','circuits-problem-set':'Basic Electrical Circuits ? Problem Set','physics-oscillation':'Applied Physics ? Mechanical Oscillation Set','installation-drawing':'Electrical Installation ? Installation Drawing','drawing-sheets':'Engineering Drawing ? Complete All Sheets'};
+        d.calendarEvents=[...(old.calendarEvents||[]).map(x=>({id:x.id||uid(),title:x.title||'Reminder',course:idMap[x.sub]||'phy',date:x.date,kind:x.type==='assignment'?'Assignment':'Event'})),...Object.entries(old.pd||{}).filter(([,date])=>date).map(([pack,date])=>({id:uid(),title:packNames[pack]||pack.replaceAll('-',' '),course:pack.startsWith('circuits')?'cir':pack.startsWith('calculus')?'cal':pack.startsWith('installation')?'ele':pack.startsWith('drawing')?'drw':'phy',date,kind:'Assignment'}))];
+        return d;
+      };
       const loadData = () => {
         const defaults=baseData();
         try {
           const raw=localStorage.getItem(STORAGE_KEY);
-          if(!raw) return defaults;
+          if(!raw){const migrated=migrateLegacy(JSON.parse(localStorage.getItem(LEGACY_KEY)||'null'));return migrated||defaults;}
           const saved=JSON.parse(raw);
+          const legacy=migrateLegacy(JSON.parse(localStorage.getItem(LEGACY_KEY)||'null'));
+          if(legacy)return legacy;
+          if((saved.courses||[]).some(c=>c.id==='chem'||c.id==='math')){const valid=new Set(COURSE_SEED.map(c=>c.id));return {...defaults,...saved,courses:defaults.courses,timetable:(saved.timetable||[]).filter(x=>valid.has(x.course)),tasks:(saved.tasks||[]).filter(x=>valid.has(x.course)),exams:(saved.exams||[]).filter(x=>valid.has(x.course)),resources:defaults.resources,logs:(saved.logs||[]).filter(x=>valid.has(x.course))};}
           return {...defaults,...saved,profile:{...defaults.profile,...saved.profile},courses:Array.isArray(saved.courses)?saved.courses:defaults.courses,timetable:Array.isArray(saved.timetable)?saved.timetable:defaults.timetable,tasks:Array.isArray(saved.tasks)?saved.tasks:defaults.tasks,exams:Array.isArray(saved.exams)?saved.exams:defaults.exams,resources:Array.isArray(saved.resources)?saved.resources:defaults.resources,logs:Array.isArray(saved.logs)?saved.logs:defaults.logs};
         } catch { return defaults; }
       };
@@ -504,7 +506,14 @@
       let calendarCursor=new Date(new Date().getFullYear(),new Date().getMonth(),1), selectedDate=today();
       let focus={duration:25*60,remaining:25*60,running:false,startedAt:null,course:'math'};
       let toastTimer=null;
-      const save = () => { try { localStorage.setItem(STORAGE_KEY,JSON.stringify(data)); } catch(e) { console.warn('Could not save demo data',e); } };
+      let cloudClient=null,cloudUser=null,cloudChannel=null,cloudTimer=null,cloudReady=false,cloudStatus='Sign in to sync your dashboard across devices.';
+      const save = () => { try { localStorage.setItem(STORAGE_KEY,JSON.stringify(data)); } catch(e) { console.warn('Could not save dashboard data',e); } if(cloudUser&&cloudReady){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncCloud,700);} };
+      const syncCloud = async () => { if(!cloudClient||!cloudUser)return;cloudStatus='Syncing?';if(activePage==='settings')render();const {error}=await cloudClient.from('eee_dashboard_state').upsert({user_id:cloudUser.id,data,updated_at:new Date().toISOString()},{onConflict:'user_id'});cloudStatus=error?`Sync error: ${error.message}`:'Synced to Supabase';if(activePage==='settings')render(); };
+      const acceptCloudData = raw => {const d=raw?.sub?migrateLegacy(raw):raw;if(!d)return false;const defaults=baseData();data={...defaults,...d,profile:{...defaults.profile,...d.profile},courses:Array.isArray(d.courses)?d.courses:defaults.courses,timetable:Array.isArray(d.timetable)?d.timetable:[],tasks:Array.isArray(d.tasks)?d.tasks:[],exams:Array.isArray(d.exams)?d.exams:[],resources:Array.isArray(d.resources)?d.resources:defaults.resources,logs:Array.isArray(d.logs)?d.logs:[]};localStorage.setItem(STORAGE_KEY,JSON.stringify(data));return true;};
+      const loadCloud = async () => {if(!cloudClient||!cloudUser)return;const {data:row,error}=await cloudClient.from('eee_dashboard_state').select('data,updated_at').eq('user_id',cloudUser.id).maybeSingle();if(error){cloudStatus=`Cloud load error: ${error.message}`;return;}if(row?.data){acceptCloudData(row.data);cloudStatus=row.data.sub?'Old dashboard data migrated and synced':'Cloud data loaded';await syncCloud();}else{cloudStatus='First sync: this device data will be saved to your account.';await syncCloud();}if(cloudChannel)cloudClient.removeChannel(cloudChannel);cloudChannel=cloudClient.channel('student-desk-'+cloudUser.id).on('postgres_changes',{event:'UPDATE',schema:'public',table:'eee_dashboard_state',filter:`user_id=eq.${cloudUser.id}`},payload=>{if(payload.new?.data){acceptCloudData(payload.new.data);cloudStatus='Updated from another device';render();}}).subscribe();};
+      const connectCloud = async () => {const cfg=window.EEE_SUPABASE_CONFIG;if(!cfg?.url||!cfg?.anonKey||!window.supabase){cloudStatus='Supabase config is missing or the connection could not load.';render();return;}cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey);const {data:sessionData}=await cloudClient.auth.getSession();cloudUser=sessionData.session?.user||null;cloudReady=!!cloudUser;if(cloudUser)await loadCloud();render();};
+      const authAction = async form => {if(!cloudClient)await connectCloud();if(!cloudClient)return;const f=new FormData(form),email=String(f.get('email')||'').trim(),password=String(f.get('password')||''),action=form.dataset.auth;if(action==='signout'){await cloudClient.auth.signOut();cloudUser=null;cloudReady=false;cloudStatus='Signed out. Data remains saved on this device.';render();return;}const result=action==='signup'?await cloudClient.auth.signUp({email,password}):await cloudClient.auth.signInWithPassword({email,password});if(result.error){cloudStatus=result.error.message;render();return;}cloudUser=result.data.user||result.data.session?.user||null;cloudReady=!!cloudUser;if(cloudUser)await loadCloud();else cloudStatus='Check your email to confirm your account.';render();};
+      connectCloud();
       const course = id => data.courses.find(c=>c.id===id) || {id:'',code:'COURSE',name:'General study',color:'var(--accent)',credits:0,grade:'—',attendance:0,progress:0};
       const notify = message => { const el=$('#toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2400); };
       const dueLabel = date => { if(!date) return 'No deadline'; const diff=Math.round((parseISO(date)-parseISO(today()))/86400000); if(diff<0) return `${Math.abs(diff)}d overdue`; if(diff===0) return 'Due today'; if(diff===1) return 'Tomorrow'; return fmtDate(date); };
@@ -518,6 +527,7 @@
       const progressPercent = (n,d) => Math.max(0,Math.min(100,Math.round(d?100*n/d:0)));
       const formatMinutes = n => `${Math.floor(n/60)}h ${n%60}m`;
       const upcomingEvents = () => [
+        ...(data.calendarEvents||[]).map(e=>({date:e.date,title:e.title,course:e.course,kind:e.kind||'Event'})),
         ...data.tasks.filter(t=>!t.done&&t.due).map(t=>({date:t.due,title:t.title,course:t.course,kind:'Assignment'})),
         ...data.exams.map(e=>({date:e.date,title:e.title,course:e.course,kind:e.kind||'Exam'}))
       ].filter(e=>e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
@@ -624,10 +634,11 @@
         <section class="card">${panelTitle('Add a class','Add a recurring timetable entry')}<form class="inline-form" data-form="class"><select name="course">${courseOptions(data.courses[0]?.id)}</select><select name="day">${dayNames.map((d,i)=>`<option value="${i}">${d}</option>`).join('')}</select><input type="time" name="start" value="09:00" required><input type="time" name="end" value="10:00" required><input name="room" placeholder="Room / location"><button class="btn" type="submit">${icon('plus',13)} Add class</button></form></section>`;
       }
       function renderGrades(){
+        const legacyMarks=Object.entries(data.grades||{}).filter(([,v])=>Array.isArray(v?.items)&&v.items.length).map(([id,v])=>{const c=course(id),items=v.items;return `<div class="event-row"><div class="event-copy"><strong>${escapeHTML(c.code)} ? ${escapeHTML(c.name)}</strong><small>${items.map(m=>`${escapeHTML(m.n)}: ${escapeHTML(m.sc)}/${escapeHTML(m.mx)} (${escapeHTML(m.w)}%)`).join(' ? ')}</small></div><span class="pill">Target ${escapeHTML(v.tg??'?')}%</span></div>`;}).join('');
         const avg=data.courses.length?Math.round(data.courses.reduce((n,c)=>n+(Number(c.attendance)||0),0)/data.courses.length):0;
         return `<div class="stats-grid"><div class="stat-card"><div class="stat-head">Courses</div><div class="stat-value">${data.courses.length}</div><div class="stat-foot">In your current workspace</div></div><div class="stat-card"><div class="stat-head">Average attendance</div><div class="stat-value">${avg}%</div><div class="stat-foot">Across listed courses</div></div><div class="stat-card"><div class="stat-head">Credits</div><div class="stat-value">${data.courses.reduce((n,c)=>n+Number(c.credits||0),0)}</div><div class="stat-foot">Total course credits</div></div><div class="stat-card"><div class="stat-head">Topics covered</div><div class="stat-value">${data.courses.reduce((n,c)=>n+Number(c.topicsDone||0),0)}</div><div class="stat-foot">Across all courses</div></div></div>
         <section class="card">${panelTitle('Academic overview','Edit grades and attendance in this prototype')}<div class="table-wrap"><table><thead><tr><th>Course</th><th>Credits</th><th>Grade</th><th>Attendance</th><th>Progress</th></tr></thead><tbody>${data.courses.map(c=>`<tr><td><span class="course-tag"><i class="course-dot" style="--dot:${escapeHTML(c.color)}"></i>${escapeHTML(c.code)}</span><br><strong>${escapeHTML(c.name)}</strong></td><td>${c.credits}</td><td><span class="grade-mark">${escapeHTML(c.grade||'—')}</span></td><td>${c.attendance}%</td><td style="min-width:130px"><div class="row space-between small"><span>${c.progress}%</span><span class="muted">${c.topicsDone}/${c.topicsTotal}</span></div><div class="bar" style="margin-top:6px"><span style="width:${c.progress}%"></span></div></td></tr>`).join('')}</tbody></table></div></section>
-        <section class="card">${panelTitle('Update a course record','These fields are editable sample values')}<form class="inline-form" data-form="grade"><select name="course">${courseOptions(data.courses[0]?.id)}</select><input name="grade" placeholder="Grade (e.g. A-)" maxlength="5"><input type="number" name="attendance" min="0" max="100" placeholder="Attendance %"><button class="btn" type="submit">Save grade</button></form></section>`;
+        ${legacyMarks?`<section class="card">${panelTitle('Saved marks from your previous dashboard','Your original mark entries and weights are preserved')}<div class="day-events">${legacyMarks}</div></section>`:''}<section class="card">${panelTitle('Update a course record','Edit your grade and attendance')}<form class="inline-form" data-form="grade"><select name="course">${courseOptions(data.courses[0]?.id)}</select><input name="grade" placeholder="Grade (e.g. A-)" maxlength="5"><input type="number" name="attendance" min="0" max="100" placeholder="Attendance %"><button class="btn" type="submit">Save grade</button></form></section>`;
       }
       function renderAssignments(){
         const tasks=sortedTasks().filter(t=>taskFilter==='all'||(taskFilter==='open'&&!t.done)||(taskFilter==='done'&&t.done));
@@ -660,11 +671,11 @@
       }
       function renderLibrary(){
         const list=data.resources.filter(r=>(libraryFilter!=='favorites'||r.favorite));
-        return `<section class="card">${panelTitle('Resource library',`${list.length} saved resources`)}<div class="row wrap" style="margin-bottom:13px"><input id="resourceSearch" type="search" placeholder="Filter resources…" style="flex:1;min-width:180px"><button class="filter-btn ${libraryFilter==='all'?'active':''}" data-action="library-filter" data-filter="all">All</button><button class="filter-btn ${libraryFilter==='favorites'?'active':''}" data-action="library-filter" data-filter="favorites">Favorites</button></div><div id="resourceList">${list.map(r=>`<div class="resource-row" data-resource-name="${escapeHTML(r.title.toLowerCase())}"><div class="file-icon">${icon('file',16)}</div><div class="resource-copy"><a href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(r.title)}</a><small>${escapeHTML(course(r.course).code)} · ${escapeHTML(new URL(r.url).hostname)}</small></div><button class="icon-btn" data-action="favorite-resource" data-id="${escapeHTML(r.id)}" aria-label="${r.favorite?'Remove favorite':'Add favorite'}">${icon('star',14)}</button><button class="icon-btn" data-action="delete-resource" data-id="${escapeHTML(r.id)}" aria-label="Delete resource">${icon('trash',13)}</button></div>`).join('')||'<div class="empty-state">No resources yet. Add a link below.</div>'}</div></section><section class="card">${panelTitle('Add a resource','Save a course link, document, or reference URL')}<form class="inline-form" data-form="resource"><input name="title" required placeholder="Resource title"><select name="course">${courseOptions(data.courses[0]?.id)}</select><input name="url" type="url" required placeholder="https://…"><button class="btn" type="submit">${icon('plus',13)} Add resource</button></form></section>`;
+        return `<section class="card">${panelTitle('Resource library',`${list.length} saved resources`)}<div class="row wrap" style="margin-bottom:13px"><input id="resourceSearch" type="search" placeholder="Filter resources…" style="flex:1;min-width:180px"><button class="filter-btn ${libraryFilter==='all'?'active':''}" data-action="library-filter" data-filter="all">All</button><button class="filter-btn ${libraryFilter==='favorites'?'active':''}" data-action="library-filter" data-filter="favorites">Favorites</button></div><div id="resourceList">${list.map(r=>`<div class="resource-row" data-resource-name="${escapeHTML(r.title.toLowerCase())}"><div class="file-icon">${icon('file',16)}</div><div class="resource-copy"><a href="${escapeHTML(r.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(r.title)}</a><small>${escapeHTML(course(r.course).code)} · ${escapeHTML(new URL(r.url,location.href).hostname)}</small></div><button class="icon-btn" data-action="favorite-resource" data-id="${escapeHTML(r.id)}" aria-label="${r.favorite?'Remove favorite':'Add favorite'}">${icon('star',14)}</button><button class="icon-btn" data-action="delete-resource" data-id="${escapeHTML(r.id)}" aria-label="Delete resource">${icon('trash',13)}</button></div>`).join('')||'<div class="empty-state">No resources yet. Add a link below.</div>'}</div></section><section class="card">${panelTitle('Add a resource','Save a course link, document, or reference URL')}<form class="inline-form" data-form="resource"><input name="title" required placeholder="Resource title"><select name="course">${courseOptions(data.courses[0]?.id)}</select><input name="url" type="url" required placeholder="https://…"><button class="btn" type="submit">${icon('plus',13)} Add resource</button></form></section>`;
       }
       function renderSettings(){
-        const themes=[['black','AMOLED Black','Deep black · lime'],['graphite','Graphite','Charcoal · violet'],['forest','Forest','Deep green · sage'],['midnight','Midnight Blue','Navy · sky'],['light','Light','Soft neutral · green']];
-        return `<section class="card">${panelTitle('Appearance','Choose a theme for the entire workspace')}<div class="theme-grid">${themes.map(([id,name,desc])=>`<button class="theme-card ${data.theme===id?'selected':''}" data-action="theme" data-theme="${id}"><span class="theme-preview" style="--preview-side:${({black:'#050607',graphite:'#111319',forest:'#09120f',midnight:'#09111d',light:'#f2f5f1'})[id]};--preview-main:${({black:'#131719',graphite:'#20242e',forest:'#17251d',midnight:'#172438',light:'#ffffff'})[id]};--preview-line:${({black:'#c5ed8a',graphite:'#b9acff',forest:'#9ed8ac',midnight:'#83c8ff',light:'#39784e'})[id]}"><i></i><i></i></span><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div></section><section class="card">${panelTitle('Profile and goals','Personalize the local prototype')}<form class="settings-form" data-form="profile"><div class="field"><label for="profileName">Display name</label><input id="profileName" name="name" value="${escapeHTML(data.profile.name)}" required></div><div class="field"><label for="profileProgram">Program / semester</label><input id="profileProgram" name="program" value="${escapeHTML(data.profile.program)}"></div><div class="field"><label for="weeklyGoal">Weekly study goal (hours)</label><input id="weeklyGoal" name="goal" type="number" min="1" max="100" value="${data.weeklyGoal}"></div><div class="field" style="align-content:end"><button class="btn" type="submit">Save preferences</button></div></form></section><section class="card">${panelTitle('Data and integration','This file is a standalone front-end prototype')}<div class="notice"><span style="color:var(--accent)">${icon('bolt',16)}</span><div><strong>Local demo mode.</strong> Changes are saved in this browser using localStorage. There is no login, cloud sync, or connection to your original dashboard in this file. Codex should connect these screens to the real app data layer and preserve the existing backup/sync behaviour.</div></div><div class="row wrap" style="margin-top:13px"><button class="btn ghost" data-action="export-data">Export demo data</button><button class="btn ghost" data-action="reset-demo">Reset demo data</button></div></section>`;
+        const themes=[['black','AMOLED Black','Deep black ? lime'],['graphite','Graphite','Charcoal ? violet'],['forest','Forest','Deep green ? sage'],['midnight','Midnight Blue','Navy ? sky'],['light','Light','Soft neutral ? green']];
+        return `<section class="card">${panelTitle('Appearance','Choose a theme for the entire workspace')}<div class="theme-grid">${themes.map(([id,name,desc])=>`<button class="theme-card ${data.theme===id?'selected':''}" data-action="theme" data-theme="${id}"><span class="theme-preview" style="--preview-side:${({black:'#050607',graphite:'#111319',forest:'#09120f',midnight:'#09111d',light:'#f2f5f1'})[id]};--preview-main:${({black:'#131719',graphite:'#20242e',forest:'#17251d',midnight:'#172438',light:'#ffffff'})[id]};--preview-line:${({black:'#c5ed8a',graphite:'#b9acff',forest:'#9ed8ac',midnight:'#83c8ff',light:'#39784e'})[id]}"><i></i><i></i></span><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div></section><section class="card">${panelTitle('Profile and goals','Personalize your Electrical Engineering workspace')}<form class="settings-form" data-form="profile"><div class="field"><label for="profileName">Display name</label><input id="profileName" name="name" value="${escapeHTML(data.profile.name)}" required></div><div class="field"><label for="profileProgram">Program / semester</label><input id="profileProgram" name="program" value="${escapeHTML(data.profile.program)}"></div><div class="field"><label for="weeklyGoal">Weekly study goal (hours)</label><input id="weeklyGoal" name="goal" type="number" min="1" max="100" value="${data.weeklyGoal}"></div><div class="field" style="align-content:end"><button class="btn" type="submit">Save preferences</button></div></form></section><section class="card">${panelTitle('Supabase sync','Use this same account on your phone and computer')}<p class="muted" style="margin:0 0 12px">${escapeHTML(cloudStatus)}</p>${cloudUser?`<p class="small">Signed in as ${escapeHTML(cloudUser.email||'your account')}</p><button class="btn ghost" data-auth="signout">Sign out</button>`:`<form class="settings-form" data-form="auth" data-auth="signin"><div class="field"><label>Email</label><input type="email" name="email" autocomplete="email" required></div><div class="field"><label>Password</label><input type="password" name="password" autocomplete="current-password" minlength="6" required></div><div class="field"><button class="btn" type="submit">Sign in and sync</button></div></form><form class="inline-form" data-form="auth" data-auth="signup"><input type="email" name="email" placeholder="Email for new account" required><input type="password" name="password" placeholder="Create password" minlength="6" required><button class="btn ghost" type="submit">Create account</button></form>`}<div class="row wrap" style="margin-top:13px"><button class="btn ghost" data-action="export-data">Export backup</button></div></section>`;
       }
       function render(){
         document.documentElement.dataset.theme=data.theme||'black';
@@ -709,6 +720,7 @@
       function downloadBlob(filename,content,type){const blob=new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);}
 
       document.addEventListener('click',e=>{
+        const authButton=e.target.closest('[data-auth="signout"]');if(authButton){authAction({dataset:{auth:'signout'}});return;}
         const pageBtn=e.target.closest('[data-page]');
         if(pageBtn){e.preventDefault();go(pageBtn.dataset.page);if($('#searchDialog').open)$('#searchDialog').close();return;}
         const action=e.target.closest('[data-action]'); if(!action)return;
@@ -743,7 +755,7 @@
         if(e.target.id==='searchInput')renderSearch(e.target.value);
         if(e.target.id==='resourceSearch'){$$('#resourceList .resource-row').forEach(row=>row.hidden=!row.dataset.resourceName.includes(e.target.value.toLowerCase()));}
       });
-      document.addEventListener('submit',e=>{
+      document.addEventListener('submit',async e=>{
         const form=e.target.closest('form[data-form]');if(!form)return;e.preventDefault();const f=new FormData(form), type=form.dataset.form;
         if(type==='task')addTask(form);
         else if(type==='class'){const start=f.get('start'),end=f.get('end');if(minutes(end)<=minutes(start)){notify('Class end time must be after start time.');return;}data.timetable.push({id:uid(),day:Number(f.get('day')),start,end,course:f.get('course'),room:String(f.get('room')||'')});save();render();notify('Class added to timetable.');}
@@ -752,6 +764,7 @@
         else if(type==='resource'){let url=String(f.get('url')).trim();try{const parsed=new URL(url);if(!['http:','https:'].includes(parsed.protocol))throw new Error();data.resources.push({id:uid(),title:String(f.get('title')).trim(),course:f.get('course'),url:parsed.href,favorite:false});save();render();notify('Resource saved.');}catch{notify('Enter a valid http or https URL.');}}
         else if(type==='course'){const name=String(f.get('name')).trim(),code=String(f.get('code')).trim();if(!name||!code)return;data.courses.push({id:uid(),name,code,credits:Number(f.get('credits'))||3,progress:0,grade:'—',attendance:0,color:['#9dcf82','#80b9df','#d6ae79','#c5a3e8','#e49da5'][data.courses.length%5],topicsDone:0,topicsTotal:10});save();render();notify('Course added.');}
         else if(type==='grade'){const c=course(f.get('course'));const grade=String(f.get('grade')||'').trim();const attendance=f.get('attendance');if(grade)c.grade=grade;if(attendance!=='')c.attendance=Math.max(0,Math.min(100,Number(attendance)));save();render();notify('Course record updated.');}
+        else if(type==='auth'){await authAction(form);return;}
         else if(type==='profile'){data.profile.name=String(f.get('name')||'Student').trim()||'Student';data.profile.program=String(f.get('program')||'').trim();data.weeklyGoal=Math.max(1,Math.min(100,Number(f.get('goal'))||20));save();render();notify('Preferences saved.');}
       });
       document.addEventListener('keydown',e=>{
