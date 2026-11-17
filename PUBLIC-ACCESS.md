@@ -20,6 +20,18 @@ The dashboard is configured for Vercel static hosting. Supabase stores each sign
 
 After the first deployment, Vercel gives you a stable `https://…vercel.app` address. When Vercel is connected to GitHub, each push to the production branch publishes the latest project changes.
 
+## Publish later code changes
+
+Save your edits, then commit and push them from the project folder:
+
+```powershell
+git add -A
+git commit -m "Describe the change"
+git push
+```
+
+Each push to `main` triggers a new Vercel production deployment after GitHub access is connected.
+
 ## 3. Sign in on both devices
 
 Open the Vercel URL, choose **Data**, and create an account. Use that same email and password on your phone. On first sign-in, an empty cloud account receives the current browser's dashboard data; if the account already has saved data, it replaces this browser's local copy. Export a backup first if you have local data you need to preserve. If Supabase email confirmation is enabled, confirm the email before signing in.
