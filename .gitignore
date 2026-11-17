@@ -1,0 +1,9 @@
+dist/
+.vercel/
+node_modules/
+tmp/
+.eee-dist-owner
+.env
+.env.*
+!.env.example
+PDFs/Applied Physics/Physics.pdf

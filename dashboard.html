@@ -1,0 +1,361 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d2846"><meta name="description" content="EEE semester dashboard: classes, assignments, study and course library."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="EEE"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon.svg"><script src="/supabase-config.js"></script><script src="https://unpkg.com/@supabase/supabase-js@2"></script><title>EEE · Student Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#0d2846;--pn:#12345a;--pn2:#173f6b;--ln:#4f82b8;--tx:#eaf3ff;--mut:#9db8d6;--acc:#ffd86b;--ok:#7ee0b0;--bad:#ff8f85;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 Barlow,system-ui,sans-serif;color:var(--tx);min-height:100vh;background:linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#ffffff0a 1px,transparent 1px) 0 0/24px 24px,linear-gradient(#ffffff14 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,#ffffff14 1px,transparent 1px) 0 0/120px 120px,var(--bg);background-attachment:fixed}
+h1,h2,.big{font-family:'Barlow Condensed',sans-serif;font-weight:600}
+h2{font-size:21px;margin-bottom:10px}
+.app{display:grid;grid-template-columns:190px 1fr;min-height:100vh}
+nav{position:sticky;top:0;height:100vh;padding:18px 10px;border-right:1px solid var(--ln);display:flex;flex-direction:column;gap:4px;background:#0a203acc;backdrop-filter:blur(6px)}
+.logo{font:700 22px 'Barlow Condensed';color:var(--acc);padding:0 10px 14px;line-height:1.1}
+nav button{display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--mut);padding:10px;font:500 15px Barlow;cursor:pointer;border-left:3px solid transparent;text-align:left}
+nav button.on{color:var(--acc);border-left-color:var(--acc);background:#ffffff0f}
+nav button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{padding:68px 24px 24px;max-width:1000px;width:100%;margin:auto}
+@media(max-width:800px){.app{display:block}nav{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:4px 4px calc(4px + env(safe-area-inset-bottom));border-top:1px solid var(--ln);border-right:0;z-index:5}.logo{display:none}nav button{flex:1;flex-direction:column;gap:0;font-size:11px;padding:6px 2px;border-left:0;border-top:3px solid transparent;align-items:center}nav button.on{border-top-color:var(--acc)}main{padding:calc(68px + env(safe-area-inset-top)) 12px 90px}}
+.c{border:1px solid var(--ln);background:#0d2846b3;padding:16px;margin-bottom:16px;position:relative;border-radius:2px}
+.c::before,.c::after{content:"";position:absolute;width:12px;height:12px;border:3px solid var(--acc)}
+.c::before{left:-2px;top:-2px;border-right:0;border-bottom:0}.c::after{right:-2px;bottom:-2px;border-left:0;border-top:0}
+.g{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}.g>.c{margin:0}
+.tb{display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;border:2px solid var(--tx);margin-bottom:18px;background:#0a203a}
+.tb>div{padding:8px 12px;border-right:1px solid var(--ln)}.tb>div:last-child{border:0}.tb small{display:block;color:var(--mut);font-size:12px}.tb b{font:600 24px 'Barlow Condensed'}
+@media(max-width:600px){.tb{grid-template-columns:1fr 1fr}.tb>div{border-bottom:1px solid var(--ln)}}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sb{justify-content:space-between}
+.mut{color:var(--mut)}.sm{font-size:13px}.big{font-size:40px;line-height:1}
+input,select{background:var(--pn);border:1px solid var(--ln);color:var(--tx);padding:8px 10px;font:inherit;min-width:0;border-radius:2px}
+input.f{flex:1;min-width:110px}input.n{width:64px}
+.b{background:var(--acc);color:#0d2846;border:0;padding:8px 14px;font:600 14px Barlow;cursor:pointer;border-radius:2px}.b.g2{background:none;color:var(--acc);border:1px solid var(--acc)}
+.x{background:none;border:0;color:var(--mut);cursor:pointer;font-size:15px;padding:2px 6px}.x:hover{color:var(--bad)}
+.chip{font:600 12px Barlow;padding:1px 7px;border:1px solid var(--c);color:var(--c);border-radius:2px;white-space:nowrap}
+.bar{height:6px;background:#ffffff1a}.bar i{display:block;height:100%;background:var(--c,var(--acc))}
+.blk{display:flex;gap:12px;padding:9px 12px;border-left:4px solid var(--c,var(--ln));background:var(--pn);margin-bottom:7px}
+.blk.now{background:var(--pn2);outline:1px solid var(--acc)}.blk .t{min-width:96px;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #4f82b855}
+.dim{display:flex;align-items:center;gap:8px;margin:10px 0;color:var(--acc)}.dim i{flex:1;height:1px;background:var(--acc);position:relative}.dim i::before,.dim i::after{content:"";position:absolute;top:-4px;width:1px;height:9px;background:var(--acc)}.dim i::before{left:0}.dim i::after{right:0}
+.dots{display:flex;gap:4px}.dots i{width:12px;height:12px;border:1px solid var(--ln)}.dots i.on{background:var(--ok);border-color:var(--ok)}
+.done{text-decoration:line-through;opacity:.5}.late{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:16px}.tiles div{border:1px solid var(--ln);padding:10px 12px;background:#0a203a}
+textarea{width:100%;background:var(--pn);border:1px solid var(--ln);color:var(--tx);padding:8px 10px;font:inherit;resize:vertical;border-radius:2px}
+[data-th=light]{--bg:#eef3f9;--pn:#fff;--pn2:#dfeaf6;--ln:#2b5d94;--tx:#0d2846;--mut:#4a6a8c;--acc:#b85f00;--ok:#0e7a55;--bad:#b3261e;color-scheme:light}
+[data-th=light] body{background:linear-gradient(#2b5d9414 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,#2b5d9414 1px,transparent 1px) 0 0/24px 24px,linear-gradient(#2b5d9426 1px,transparent 1px) 0 0/120px 120px,linear-gradient(90deg,#2b5d9426 1px,transparent 1px) 0 0/120px 120px,var(--bg)}
+[data-th=light] nav,[data-th=light] .tb,[data-th=light] .tiles div{background:#f9fcff}
+[data-th=light] .c{background:#ffffffcc}[data-th=light] .bar{background:#2b5d9422}
+[data-th=light] .b:not(.g2){color:#fff}
+@media(prefers-reduced-motion:no-preference){main>*{animation:in .35s both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+.install-fab{position:fixed;right:14px;top:14px;z-index:8;box-shadow:0 4px 18px #0005}.app-status{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:9;background:var(--pn2);border:1px solid var(--ln);padding:8px 12px;border-radius:4px;box-shadow:0 4px 18px #0005;max-width:calc(100vw - 24px);text-align:center}.app-status[hidden]{display:none}
+.cal7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal7>small{text-align:center;color:var(--mut);font-size:12px}
+.cd{background:var(--pn);border:1px solid #4f82b855;color:var(--tx);min-height:54px;padding:4px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;gap:4px;border-radius:2px;min-width:0}
+.cd.tdy{border-color:var(--acc)}.cd.sel{background:var(--pn2);outline:1px solid var(--acc)}.cd span{display:flex;flex-wrap:wrap;gap:3px}.cd i{width:9px;height:9px}.cd i.ex{border-radius:50%;box-shadow:0 0 0 2px var(--bad)}
+@media(max-width:800px){nav button{font-size:10px}.cd{min-height:48px;padding:3px}}
+</style></head><body><button class="b install-fab" id="installAppButton" type="button" onclick="installApp()">Install app</button><div class="app-status" id="appStatus" role="status" aria-live="polite" hidden></div><div class="app"><nav id="nv"></nav><main id="m"></main></div>
+<script>
+const $=s=>document.querySelector(s),K='drawing-sheet-v1',DN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUB=[['phy','PHY 110','Applied Physics','#ff9b8f'],['cir','ELE 130','Basic Electrical Circuits','#ffd86b'],['cal','MTH 110','Calculus I','#7ee0b0'],['cmp','CMP 112','Computer Programming','#8fc4ff'],['ele','ELE 132','Installation Practice and Safety','#d2a8ff'],['drw','MEC 116','Engineering Drawing','#b6f08a'],['wrk','MEC 136','Engineering Workshop','#ffb98a']].map(([id,code,name,color])=>({id,code,name,color}));
+const T=(d,s,e,sub,room)=>({d,s,e,sub,room});
+const seed=()=>({name:'Krish',sub:SUB,dt:'short',office:'16:00',goal:20,run:null,
+tt:[T(0,'06:00','07:30','phy','A-101'),T(0,'07:45','09:15','cir','A-101'),T(0,'09:30','11:00','cal','A-102'),T(1,'06:00','07:30','cmp','Lab'),T(1,'07:45','09:15','cir','A-101'),T(1,'09:30','11:00','drw','Drawing hall'),T(2,'06:00','07:30','phy','A-101'),T(2,'07:45','09:15','cal','A-102'),T(2,'09:30','11:00','ele','B-201'),T(3,'06:00','07:30','cir','A-101'),T(3,'07:45','09:15','cmp','Lab'),T(3,'09:30','11:00','wrk','Workshop'),T(4,'06:00','07:30','cal','A-102'),T(4,'07:45','09:15','phy','A-101'),T(4,'09:30','11:00','drw','Drawing hall'),T(5,'06:00','09:00','wrk','Workshop'),T(5,'09:15','10:45','cir','A-101')],
+marks:{},top:{},att:{},notes:'',th:'dark',ag:80,tasks:[],exams:[],logs:[],hab:{walk:[],study:[],sleep:[]},
+res:[{t:'OpenStax free textbooks',u:'https://openstax.org',sub:'phy'},{t:'MIT OpenCourseWare',u:'https://ocw.mit.edu',sub:'cir'},{t:'LibreTexts',u:'https://libretexts.org',sub:'cal'},{t:'Khan Academy',u:'https://www.khanacademy.org',sub:'cal'}]});
+let S;try{S={...seed(),...JSON.parse(localStorage.getItem(K))}}catch{S=seed()}
+S.sub=S.sub.filter(x=>x.id!=='lib');let tab='today';
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{};if(window.EEESyncSave)window.EEESyncSave(S)},go=()=>{save();R()},v=id=>document.getElementById(id).value;
+const sb=id=>S.sub.find(x=>x.id==id)||(id=='lib'?{code:'LIB',name:'Library / Self-study',color:'#9db8d6'}:{code:'GEN',name:'General',color:'#9db8d6'});
+const chip=id=>`<span class=chip style="--c:${sb(id).color}">${esc(sb(id).code)}</span>`;
+const opts=s=>S.sub.map(x=>`<option value=${x.id} ${x.id==s?'selected':''}>${esc(x.code)} ${esc(x.name)}</option>`).join('');
+const tm=s=>{const[a,b]=s.split(':');return a*60+ +b},fm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10),now=()=>new Date();
+const dl=a=>Math.round((new Date(a+'T00:00')-new Date(iso(now())+'T00:00'))/864e5);
+const calc=id=>{const m=S.marks[id]||{},it=m.items||[],e=it.reduce((a,x)=>a+x.sc/x.mx*x.w,0),u=it.reduce((a,x)=>a+ +x.w,0);return{e,u,rem:Math.max(0,100-u),cur:u?e/u*100:null,tg:m.tg||80}};
+const wk=()=>{const f=iso(new Date(Date.now()-6*864e5)),o={};S.logs.filter(l=>l.date>=f).forEach(l=>o[l.sub]=(o[l.sub]||0)+l.min);return o};
+const H=[['walk','Walk'],['study','Study done'],['sleep','Slept 7h or more']];
+const blk=(t,ti,sub,c,on)=>`<div class="blk ${on?'now':''}" style="--c:${c}"><div class=t>${t}</div><div>${ti}${sub?' '+sub:''}</div></div>`;
+const V={
+today(){const n=now(),d=n.getDay(),nm=n.getHours()*60+n.getMinutes(),td=iso(n),W=wk();
+const cl=S.tt.filter(x=>x.d==d).sort((a,b)=>tm(a.s)-tm(b.s)),last=cl.length?Math.max(...cl.map(x=>tm(x.e))):0;
+const end=d==6?480:Math.max(last,S.dt=='short'?660:780),oS=tm(S.office),oE=oS+120;
+const nx=cl.find(x=>tm(x.e)>nm),DU=window.packDue?packDue():{},ls=[...S.sub].sort((a,b)=>((DU[a.id]??999)-(DU[b.id]??999))||((W[a.id]||0)-(W[b.id]||0)));
+const P=cl.map(x=>({s:tm(x.s),e:tm(x.e),h:blk(`${x.s}–${x.e}`,esc(sb(x.sub).name),esc(x.room||''),sb(x.sub).color)}));
+P.push({s:oS,e:oE,h:blk(`${S.office}–${fm(oE)}`,'Office job','','#9db8d6')});
+let c=end+(d==6?0:60);[['Study: '+ls[0].name,90,ls[0].color],['Study: '+ls[1].name,90,ls[1].color],['Walk',30,'#7ee0b0']].forEach(([t,du,col])=>{if(c<oE&&c+du>oS)c=oE;if(c+du>1320)return;P.push({s:c,e:c+du,h:blk(`${fm(c)}–${fm(c+du)}`,esc(t),'',col)});c+=du+15});
+P.sort((a,b)=>a.s-b.s);
+const plan=P.map(x=>x.h.replace('class="blk "',nm>=x.s&&nm<x.e?'class="blk now"':'class="blk "')).join('');
+const tk=(window.dueList?dueList():[]).slice(0,4);
+const ex=S.exams.map((x,i)=>({...x,i,n:dl(x.date)})).filter(x=>x.n>=0).sort((a,b)=>a.n-b.n).slice(0,3);
+const mn=S.logs.filter(l=>l.date==td).reduce((a,l)=>a+l.min,0);
+const ws=S.sub.map(s=>({s,c:calc(s.id)})).filter(x=>x.c.cur!=null).sort((a,b)=>a.c.cur-b.c.cur)[0];
+const hr=n.getHours();
+return `<div class=tb><div><small>Student</small><b>${esc(S.name)}</b><small>B.E. Electrical and Electronics · Semester 1</small></div><div><small>Day</small><b>${DN[d]}</b></div><div><small>Date</small><b>${td}</b></div><div><small>Time</small><b id=ck>--:--:--</b></div></div>
+<h1 style="font-size:34px;margin-bottom:6px">Good ${hr<12?'morning':hr<18?'afternoon':'evening'}, ${esc(S.name)}</h1>
+${d==6?'<p class=mut>No classes on Saturday. Use the plan below for catching up and rest.</p>':nx?`<div class=dim><span>${nm>=tm(nx.s)?'In class now':'Next class in '+Math.floor((tm(nx.s)-nm)/60)+'h '+(tm(nx.s)-nm)%60+'m'}</span><i></i><span>${esc(sb(nx.sub).name)} · ${nx.s}</span></div>`:'<p class=mut>Classes are finished for today.</p>'}
+<div class=tiles><div><small class=mut>Classes today</small><div class=big>${cl.length}</div></div><div><small class=mut>Studied today</small><div class=big>${Math.floor(mn/60)}h ${mn%60}m</div></div><div><small class=mut>Open tasks</small><div class=big>${S.tasks.filter(x=>!x.done).length}</div></div><div><small class=mut>Syllabus done</small><div class=big>${(()=>{const a=Object.values(S.top).flat();return a.length?Math.round(a.filter(x=>x.d).length/a.length*100)+'%':'–'})()}</div></div><div><small class=mut>Next exam</small><div class=big>${ex[0]?ex[0].n+'d':'–'}</div></div></div>
+<div class=g><div class=c><div class="row sb"><h2>Plan for today</h2><span class=row><button class="b ${S.dt=='short'?'':'g2'}" onclick="sdt('short')">Short day</button><button class="b ${S.dt=='long'?'':'g2'}" onclick="sdt('long')">Long day</button></span></div><p class="mut sm" style="margin-bottom:8px">Classes end ${fm(end)}. Study blocks go to your least-studied subjects this week and skip your office hours.</p>${plan}</div>
+<div><div class=c><h2>Due soon</h2>${tk.map(x=>`<div class=li><span>${chip(x.sub)} ${esc(x.t)}</span><span class="sm ${x.due&&x.due<td?'late':'mut'}">${x.due||''}</span></div>`).join('')||'<p class=mut>Nothing due. Set assignment deadlines in the Calendar tab.</p>'}</div>
+<div class=c><h2>Exams</h2>${ex.map(x=>`<div class=li><span>${chip(x.sub)} ${esc(x.n2||x.name)}</span><b>${x.n} days</b></div>`).join('')||'<p class=mut>No exams added yet.</p>'}</div>
+<div class=c><h2>Quick notes</h2><textarea rows=4 oninput="S.notes=this.value;save()" placeholder="Ideas, reminders, questions for a teacher...">${esc(S.notes)}</textarea></div><div class=c><h2>Habits</h2>${H.map(([k,l])=>`<div class=li><label class=row><input type=checkbox ${S.hab[k].includes(td)?'checked':''} onchange="hb('${k}')"> ${l}</label><span class=dots>${[6,5,4,3,2,1,0].map(i=>`<i class="${S.hab[k].includes(iso(new Date(Date.now()-i*864e5)))?'on':''}"></i>`).join('')}</span></div>`).join('')}</div>
+${ws?`<div class=c style="--c:${ws.s.color}"><h2>Focus subject</h2><p>${chip(ws.s.id)} <b>${esc(ws.s.name)}</b> has your lowest average at ${ws.c.cur.toFixed(1)}%.</p></div>`:''}</div></div>`},
+week(){return `<div class=c><h2>Add a class</h2><div class=row><select id=td>${DN.map((x,i)=>`<option value=${i}>${x}</option>`).join('')}</select><input id=ts type=time value=06:00><input id=te type=time value=07:30><select id=tsb>${opts()}</select><input class=f id=tr placeholder="Room"><button class=b onclick="aTT()">Add class</button></div><p class="mut sm" style="margin-top:8px">The sample timetable is a placeholder. Replace it with your real one.</p></div>
+<div class=g>${DN.map((n,d)=>`<div class=c><h2>${n}</h2>${S.tt.map((x,i)=>({...x,i})).filter(x=>x.d==d).sort((a,b)=>tm(a.s)-tm(b.s)).map(x=>`<div class=blk style="--c:${sb(x.sub).color}"><div class=t>${x.s}–${x.e}</div><div style="flex:1">${esc(sb(x.sub).name)}<div class="mut sm">${esc(x.room||'')}</div></div><button class=x onclick="dTT(${x.i})" aria-label=Delete>✕</button></div>`).join('')||'<p class=mut>No classes.</p>'}</div>`).join('')}</div>`},
+marks(){return `<div class=g>`+S.sub.map(s=>{const c=calc(s.id),it=(S.marks[s.id]||{}).items||[],nd=c.rem>0?(c.tg-c.e)/c.rem*100:null,id=s.id;
+return `<div class=c style="--c:${s.color}"><div class="row sb"><div>${chip(id)} <b>${esc(s.name)}</b></div><div class=big style="font-size:30px">${c.cur==null?'–':c.cur.toFixed(1)+'%'}</div></div><div class=bar style="margin:10px 0"><i style="width:${c.cur||0}%"></i></div>
+<div class="mut sm">Earned ${c.e.toFixed(1)} of ${c.u} marks counted. ${c.rem} marks left for the final. Target <input class=n type=number value=${c.tg} onchange="sTg('${id}',this.value)">%${nd==null?'':` You need <b style="color:${nd>100?'var(--bad)':nd<=0?'var(--ok)':'var(--acc)'}">${nd<=0?'nothing more, target reached':nd.toFixed(0)+'% on the final'}</b>.`}</div>
+${it.map((x,i)=>`<div class=li><span>${esc(x.n)}</span><span class=mut>${x.sc}/${x.mx}, weight ${x.w} <button class=x onclick="dM('${id}',${i})" aria-label=Delete>✕</button></span></div>`).join('')}
+<div class=row style="margin-top:8px"><input class=f id=n_${id} placeholder="Assessment"><input class=n id=s_${id} type=number placeholder=Score><input class=n id=x_${id} type=number placeholder=Out&nbsp;of><input class=n id=w_${id} type=number placeholder=Weight><button class=b onclick="aM('${id}')">Add marks</button></div></div>`}).join('')+`</div>`},
+tasks(){const td=iso(now());return `<div class=g><div class=c><h2>Tasks and assignments</h2><div class=row style="margin-bottom:10px"><input class=f id=kt placeholder="What needs doing?"><select id=ks>${opts()}</select><input id=kd type=date><button class=b onclick="aK()">Add task</button></div>${S.tasks.map((x,i)=>({...x,i})).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9')).map(x=>`<div class=li><label class=row><input type=checkbox ${x.done?'checked':''} onchange="tK(${x.i})"><span class="${x.done?'done':''}">${chip(x.sub)} ${esc(x.t)}</span></label><span class="sm ${!x.done&&x.due&&x.due<td?'late':'mut'}">${x.due||''} <button class=x onclick="dK(${x.i})" aria-label=Delete>✕</button></span></div>`).join('')||'<p class=mut>No tasks yet.</p>'}</div>
+<div class=c><h2>Exams</h2><div class=row style="margin-bottom:10px"><input class=f id=en placeholder="Exam name"><select id=es>${opts()}</select><input id=ed type=date><button class=b onclick="aE()">Add exam</button></div>${S.exams.map((x,i)=>({...x,i,n:dl(x.date)})).sort((a,b)=>a.n-b.n).map(x=>`<div class=li><span>${chip(x.sub)} ${esc(x.name)}</span><span>${x.n<0?'<span class=mut>done</span>':'<b>'+x.n+' days</b>'} <button class=x onclick="dE(${x.i})" aria-label=Delete>✕</button></span></div>`).join('')||'<p class=mut>No exams added.</p>'}</div></div>`},
+study(){const W=wk(),tot=Object.values(W).reduce((a,b)=>a+b,0),mx=Math.max(1,...Object.values(W));
+return `<div class=g><div class=c><h2>Study timer</h2><div class=big id=el style="font-size:54px;margin:6px 0">00:00:00</div><div class=row><select id=rs>${opts(S.run&&S.run.sub)}</select>${S.run?'<button class=b onclick="stp()">Stop and save</button>':'<button class=b onclick="str()">Start</button>'}</div><h2 style="margin-top:18px">Add minutes by hand</h2><div class=row><select id=ms>${opts()}</select><input class=n id=mm type=number placeholder=Min><button class="b g2" onclick="aMin()">Add</button></div></div>
+<div class=c><h2>Last 7 days</h2><p class=mut style="margin-bottom:8px">${(tot/60).toFixed(1)}h of ${S.goal}h weekly goal</p><div class=bar style="margin-bottom:14px"><i style="width:${Math.min(100,tot/60/S.goal*100)}%"></i></div>${S.sub.map(s=>`<div style="margin-bottom:8px"><div class="row sb sm"><span>${chip(s.id)} ${esc(s.name)}</span><span>${W[s.id]||0} min</span></div><div class=bar style="--c:${s.color}"><i style="width:${(W[s.id]||0)/mx*100}%"></i></div></div>`).join('')}</div></div>`},
+crs(){return `<div class=g>`+S.sub.map(s=>{const id=s.id,tp=S.top[id]||[],dn=tp.filter(x=>x.d).length,a=S.att[id]||{p:0,t:0},ap=a.t?a.p/a.t*100:null,ms=a.t?Math.floor(a.p*100/S.ag-a.t):null;
+return `<div class=c style="--c:${s.color}"><div class="row sb"><div>${chip(id)} <b>${esc(s.name)}</b></div><span class=mut>${dn}/${tp.length} topics</span></div><div class=bar style="margin:8px 0"><i style="width:${tp.length?dn/tp.length*100:0}%"></i></div>
+${tp.map((x,i)=>`<div class=li><label class=row><input type=checkbox ${x.d?'checked':''} onchange="tT('${id}',${i})"><span class="${x.d?'done':''}">${esc(x.t)}</span></label><button class=x onclick="dT('${id}',${i})" aria-label=Delete>✕</button></div>`).join('')}
+<div class=row style="margin:8px 0"><input class=f id=tp_${id} placeholder="Add a syllabus topic"><button class="b g2" onclick="aT('${id}')">Add topic</button></div>
+<div class=dim><span>Attendance ${ap==null?'–':ap.toFixed(0)+'%'}</span><i></i><span>${a.p}/${a.t} classes</span></div>
+<div class=row><button class=b onclick="at('${id}',1)">Present</button><button class="b g2" onclick="at('${id}',0)">Absent</button><button class=x onclick="at('${id}',-1)">Undo</button><span class="sm ${ms!=null&&ms<0?'late':'mut'}">${ms==null?'':ms<0?'Below your '+S.ag+'% goal':'You can miss '+ms+' more'}</span></div></div>`}).join('')+`</div>`},
+lib(){return `<div class=c><h2>Add a resource</h2><div class=row><input class=f id=rt placeholder="Title"><input class=f id=ru placeholder="Link, https://..."><select id=rb>${opts()}</select><button class=b onclick="aR()">Save link</button></div></div><div class=g>${S.sub.map(s=>`<div class=c style="--c:${s.color}"><h2>${esc(s.name)}</h2>${S.res.map((x,i)=>({...x,i})).filter(x=>x.sub==s.id).map(x=>`<div class=li><a style="color:var(--acc)" href="${esc(x.u)}" target=_blank rel=noopener>${esc(x.t)}</a><button class=x onclick="dR(${x.i})" aria-label=Delete>✕</button></div>`).join('')||'<p class=mut>No links yet.</p>'}</div>`).join('')}</div>`},
+data(){return `${window.EEECloudCard?window.EEECloudCard():''}<div class=c><h2>Settings</h2><div class=row><input class=f id=sn value="${esc(S.name)}" placeholder=Name><label class="row mut sm">Office starts <input id=so type=time value=${S.office}></label><label class="row mut sm">Theme <select id=st><option value=dark>Blueprint</option><option value=light ${S.th=='light'?'selected':''}>Daylight</option></select></label><label class="row mut sm">Attendance goal <input class=n id=sa type=number value=${S.ag}> %</label><label class="row mut sm">Weekly study goal <input class=n id=sg type=number value=${S.goal}> h</label><button class=b onclick="sSet()">Save settings</button></div></div>
+<div class=c><h2>Backup and move between devices</h2><p class=mut style="margin-bottom:10px">Download a backup before connecting an account or moving existing browser data. JSON backups remain available if you need them.</p><div class=row><button class=b onclick="exp()">Export backup</button><label class="b g2">Import backup<input type=file accept=.json hidden onchange="imp(event)"></label><button class="b g2" onclick="rst()">Reset everything</button></div></div>`}};
+const NV=[['today','◉','Today'],['week','▦','Week'],['marks','✎','Marks'],['tasks','☑','Tasks'],['cld','▤','Calendar'],['study','◔','Study'],['crs','◈','Courses'],['lib','❏','Library'],['data','⚙','Data']];
+function R(){document.documentElement.dataset.th=S.th;$('#nv').innerHTML='<div class=logo>EEE<br>STUDENT DESK</div>'+NV.map(([k,i,l])=>`<button class="${k==tab?'on':''}" onclick="sw('${k}')"><span>${i}</span>${l}</button>`).join('');$('#m').innerHTML=V[tab]();tick()}
+const sw=t=>{tab=t;R();scrollTo(0,0)},sdt=x=>{S.dt=x;go()};
+const aT=id=>{const t=v('tp_'+id).trim();if(!t)return;(S.top[id]=S.top[id]||[]).push({t,d:false});go()},tT=(id,i)=>{S.top[id][i].d=!S.top[id][i].d;go()},dT=(id,i)=>{S.top[id].splice(i,1);go()};
+const at=(id,x)=>{const a=S.att[id]=S.att[id]||{p:0,t:0,h:[]};if(x<0){const l=a.h.pop();if(l==null)return;a.t--;a.p-=l}else{a.h.push(x);a.t++;a.p+=x}go()};
+const hb=k=>{const t=iso(now()),a=S.hab[k],i=a.indexOf(t);i<0?a.push(t):a.splice(i,1);go()};
+const aTT=()=>{if(!v('ts')||!v('te'))return;S.tt.push({d:+v('td'),s:v('ts'),e:v('te'),sub:v('tsb'),room:v('tr')});go()},dTT=i=>{S.tt.splice(i,1);go()};
+const aM=id=>{const n=v('n_'+id),s=parseFloat(v('s_'+id)),x=parseFloat(v('x_'+id)),w=parseFloat(v('w_'+id));if(!n||isNaN(s)||!x||isNaN(w))return;(S.marks[id]=S.marks[id]||{tg:80,items:[]}).items.push({n,sc:s,mx:x,w});go()};
+const dM=(id,i)=>{S.marks[id].items.splice(i,1);go()},sTg=(id,x)=>{(S.marks[id]=S.marks[id]||{items:[]}).tg=+x;go()};
+const aK=()=>{if(!v('kt'))return;S.tasks.push({t:v('kt'),sub:v('ks'),due:v('kd'),done:false});go()},tK=i=>{S.tasks[i].done=!S.tasks[i].done;go()},dK=i=>{S.tasks.splice(i,1);go()};
+const aE=()=>{if(!v('en')||!v('ed'))return;S.exams.push({name:v('en'),sub:v('es'),date:v('ed')});go()},dE=i=>{S.exams.splice(i,1);go()};
+const str=()=>{S.run={sub:v('rs'),t:Date.now()};go()},stp=()=>{S.logs.push({sub:S.run.sub,min:Math.max(1,Math.round((Date.now()-S.run.t)/6e4)),date:iso(now())});S.run=null;go()};
+const aMin=()=>{const m=parseInt(v('mm'));if(!m)return;S.logs.push({sub:v('ms'),min:m,date:iso(now())});go()};
+const aR=()=>{let u=v('ru').trim();if(!v('rt')||!u)return;if(!/^https?:\/\//i.test(u))u='https://'+u;S.res.push({t:v('rt'),u,sub:v('rb')});go()},dR=i=>{S.res.splice(i,1);go()};
+const sSet=()=>{S.name=v('sn')||'Student';S.office=v('so')||'16:00';S.goal=+v('sg')||20;S.th=v('st');S.ag=+v('sa')||80;go()};
+const exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='dashboard-backup-'+iso(now())+'.json';a.click()};
+const imp=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S={...seed(),...JSON.parse(r.result)};go()}catch{alert('That file is not a valid backup.')}};r.readAsText(f)};
+const rst=()=>{if(confirm('Delete all dashboard data on this device?')){S=seed();go()}};
+const tick=()=>{const e=$('#ck');if(e)e.textContent=now().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});const t=$('#el');if(t&&S.run){const s=Math.floor((Date.now()-S.run.t)/1e3);t.textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')}};
+setInterval(tick,1000);setInterval(()=>{if(tab=='today'&&!document.activeElement.matches('input,select'))R()},6e4);R();
+</script>
+<script>
+/* Official EEE Semester 1 routine — extracted from the timetable supplied on 25 Oct 2026.
+   A and B are practical batches. The selected batch can be changed in the Week tab. */
+(()=>{
+const ROUTINE_VERSION='eee-sem1-2026-10';
+const ROUTINES={
+ A:[
+  T(1,'06:15','08:40','drw','Practical batch A · includes 07:45–07:55 short break'),T(1,'08:40','09:25','cmp','RCA'),T(1,'10:10','11:40','cmp','RCA · practical batch A'),T(1,'11:40','13:10','cal','PG'),
+  T(2,'06:15','07:45','cmp','RCA'),T(2,'07:55','08:40','lib','Library / self-study'),T(2,'08:40','09:25','phy','CPS'),T(2,'10:10','11:40','ele','AA + KB · practical batch A'),T(2,'11:40','13:10','ele','AA'),
+  T(3,'06:15','07:45','cir','PBP + KB · practical batch A'),T(3,'07:55','08:40','cir','PBP'),T(3,'08:40','09:25','cal','PG'),T(3,'10:10','11:40','phy','CPS'),T(3,'11:40','13:10','ele','AA · batch B/A allocation'),
+  T(4,'06:15','08:40','phy','CPS · practical batch A · includes 07:45–07:55 short break'),T(4,'08:40','09:25','cmp','RCA · batch allocation'),T(4,'10:10','10:55','cir','PBP'),T(4,'10:55','12:25','cal','PG'),
+  T(5,'06:15','08:40','wrk','SB + AMB · practical batch A · includes 07:45–07:55 short break'),T(5,'08:40','09:25','cal','PG'),T(5,'10:10','11:40','ele','AA'),T(5,'11:40','13:10','cir','PBP')
+ ],
+ B:[
+  T(1,'06:15','08:40','cir','PBP + KB · practical batch B · includes 07:45–07:55 short break'),T(1,'08:40','09:25','cmp','RCA'),T(1,'10:10','11:40','ele','AA + KB · practical batch B'),T(1,'11:40','13:10','cal','PG'),
+  T(2,'06:15','07:45','cmp','RCA'),T(2,'07:55','08:40','lib','Library / self-study'),T(2,'08:40','09:25','phy','CPS'),T(2,'10:10','11:40','cmp','RCA · practical batch B'),T(2,'11:40','13:10','ele','AA'),
+  T(3,'06:15','07:45','drw','DKC + PS · practical batch B'),T(3,'07:55','08:40','drw','DKC + PS'),T(3,'08:40','09:25','cal','PG'),T(3,'10:10','11:40','phy','CPS'),T(3,'11:40','13:10','ele','AA · batch A/B allocation'),
+  T(4,'06:15','08:40','wrk','SB + AMB · practical batch B · includes 07:45–07:55 short break'),T(4,'08:40','09:25','cal','PG · batch allocation'),T(4,'10:10','10:55','cir','PBP'),T(4,'10:55','12:25','cal','PG'),
+  T(5,'06:15','08:40','phy','CPS · practical batch B · includes 07:45–07:55 short break'),T(5,'08:40','09:25','cmp','RCA'),T(5,'10:10','11:40','ele','AA'),T(5,'11:40','13:10','cir','PBP')
+ ]
+};
+const clone=x=>JSON.parse(JSON.stringify(x));
+const installRoutine=batch=>{S.batch=batch;S.tt=clone(ROUTINES[batch]);S.routineVersion=ROUTINE_VERSION;save()};
+window.pickBatch=batch=>{installRoutine(batch);Rerender()};
+const Rerender=R;
+const baseWeek=V.week;
+V.week=()=>`<div class=c><div class="row sb"><div><h2 style="margin-bottom:2px">Official semester routine</h2><p class="mut sm">Batch ${esc(S.batch||'A')} selected · short break 07:45–07:55 · lunch 09:25–10:10</p></div><div class=row><button class="b ${(S.batch||'A')==='A'?'':'g2'}" onclick="pickBatch('A')">Batch A</button><button class="b ${(S.batch||'A')==='B'?'':'g2'}" onclick="pickBatch('B')">Batch B</button></div></div><p class="mut sm" style="margin-top:10px">Practical allocations marked “batch allocation” are taken directly from the sheet and may rotate; confirm those few slots with your coordinator.</p></div>`+baseWeek();
+if(S.routineVersion!==ROUTINE_VERSION)installRoutine('A');
+Rerender();
+})();
+</script>
+<script>
+/* Personal study workflow and local resource pack - added 25 Oct 2026. */
+(()=>{
+const ASSIGNMENT_PACKS=[
+ {id:'calculus-i-2026',sub:'cal',title:'Calculus I - Assignment I',meta:'20 questions: functions, limits, continuity, differentiability and higher derivatives.',parts:[
+  'Questions 1-4: domain, range and limits','Questions 5-9: continuity and differentiability','Questions 10-12: piecewise functions','Questions 13-16: differential equations','Questions 17-20: higher derivatives','Check, write neatly and submit']},
+ {id:'circuits-problem-set',sub:'cir',title:'Basic Electrical Circuits - Problem Set',meta:'15 scanned sheets of circuit-analysis questions and diagrams.',parts:[
+  'Sheets 1-3: solve and label circuit diagrams','Sheets 4-6: solve and verify calculations','Sheets 7-9: solve and redraw unclear figures','Sheets 10-12: complete remaining questions','Sheets 13-15: final problems and checking','Compile clean final answers']},
+ {id:'physics-oscillation',sub:'phy',title:'Applied Physics - Mechanical Oscillation Set',meta:'Problems from the supplied Mechanical Oscillation sheets.',parts:[
+  'Problems 1-5: spring and SHM foundations','Problems 6-10: displacement, velocity and energy','Problems 11-14: pendulums and oscillation systems','Problems 15-17: final numerical problems','Check units, derivations and final answers']},
+ {id:'installation-drawing',sub:'ele',title:'Electrical Installation - One Installation Drawing',meta:'Plan, draft, label and check one complete installation drawing.',parts:[
+  'Read the relevant installation chapter and choose the layout','Draft the circuit and symbol plan in pencil','Add labels, ratings and safety notes','Final linework, title block and self-check']},
+ {id:'drawing-sheets',sub:'drw',title:'Engineering Drawing - Complete All Sheets',meta:'A sheet-by-sheet workflow so every drawing sheet is tracked.',parts:[
+  'List every assigned drawing sheet and required tools','Complete sheets 1-2','Complete sheets 3-4','Complete sheets 5-6','Complete remaining sheets','Check dimensions, lettering and submission order']}
+];
+window.AP=ASSIGNMENT_PACKS;
+const LOCAL_RESOURCES=[
+ ['phy','Applied Physics','PDFs/Applied Physics/Physics.pdf'],['phy','Applied Physics reference','PDFs/Applied Physics/applied physics book (1).pdf'],['phy','Applied Physics notes','PDFs/Applied Physics/pdf_1731664287.pdf'],['phy','Physics old questions','PDFs/Physics_Old_is_Gold (1).pdf'],['phy','Mechanical Oscillation assignment','assigments/Physis.pdf'],
+ ['cir','Basic Electrical Circuits syllabus','PDFs/Basic_electical_cricuits/BE Sem I - syllabus of bachelor of electrical engineering in pokhara university_.pdf'],['cir','Basic Electrical Circuits assignment','assigments/electrcal_cricuts.pdf'],['cal','Calculus I assignment','assigments/maths.pdf'],
+ ['cmp','Programming: Chapters 1-2','PDFs/Programing/Ch-1,2.pdf'],['cmp','Programming: Chapters 7-8','PDFs/Programing/Ch-7,8.pdf'],['cmp','Programming solved problems','PDFs/Programing/SolvedProblems.pdf'],['cmp','C exam solutions','PDFs/Programing/C exam solutions-PU TECH CLUB (1).pdf'],
+ ['ele','Installation: Chapter 1','PDFs/Electrical_installation/Chapter 1.pdf'],['ele','Installation: Chapter 2','PDFs/Electrical_installation/Chapter 2.pdf'],['ele','Installation: Chapter 2 report copy','PDFs/Electrical_installation/Reports/Chapter 2.pdf'],['ele','Installation: Chapter 3','PDFs/Electrical_installation/Chapter_3_New.pdf'],['ele','Installation lab reports','PDFs/Electrical_installation/rewritten_electrical_lab_reports.docx'],
+ ['drw','Electrical & Electronics curriculum','PDFs/PU_BE_Electrical_Electronics_Curriculum_2022.pdf'],['drw','Curriculum copy','PDFs/PU_BE_Electrical_Electronics_Curriculum_2022 (1).pdf']
+];
+const todayIso=()=>iso(now());
+if(S.workflowVersion!=='assignment-pack-2026-10'){
+ const prior=new Set(S.tasks.map(x=>x.pack));
+ ASSIGNMENT_PACKS.forEach(pack=>{if(!prior.has(pack.id))pack.parts.forEach((t,i)=>S.tasks.push({t,sub:pack.sub,due:'',done:false,pack:pack.id,step:i+1}));});
+ S.workflowVersion='assignment-pack-2026-10';save();
+}
+const packStatus=p=>{const x=S.tasks.filter(t=>t.pack===p.id);return{all:x.length,done:x.filter(t=>t.done).length}};
+V.tasks=()=>{const td=todayIso();const ungrouped=S.tasks.map((x,i)=>({...x,i})).filter(x=>!x.pack).sort((a,b)=>(a.done-b.done)||(a.due||'9').localeCompare(b.due||'9'));
+ return `<div class=c><h1 style="font-size:34px;margin-bottom:4px">Assignment studio</h1><p class=mut>Work one milestone at a time. Your weekly rhythm: 1.5 h fresh-focus block, then 1.25 h second block; Saturday is for a deep dive and review.</p></div>
+ <div class=g>${ASSIGNMENT_PACKS.map(p=>{const q=packStatus(p),items=S.tasks.map((x,i)=>({...x,i})).filter(x=>x.pack===p.id);return `<div class=c style="--c:${sb(p.sub).color}"><div class="row sb"><div>${chip(p.sub)} <b>${esc(p.title)}</b></div><span class=row>${window.dueTag?dueTag(p.id):''}<span class=mut>${q.done}/${q.all}</span></span></div><p class="mut sm" style="margin:7px 0">${esc(p.meta)}</p><div class=bar style="margin:8px 0 10px"><i style="width:${q.all?q.done/q.all*100:0}%"></i></div>${items.map(x=>`<div class=li><label class=row><input type=checkbox ${x.done?'checked':''} onchange="tK(${x.i})"><span class="${x.done?'done':''}">${x.step}. ${esc(x.t)}</span></label></div>`).join('')}</div>`}).join('')}</div>
+ <div class=g><div class=c><h2>Extra task</h2><div class=row style="margin-bottom:10px"><input class=f id=kt placeholder="What needs doing?"><select id=ks>${opts()}</select><input id=kd type=date><button class=b onclick="aK()">Add task</button></div>${ungrouped.map(x=>`<div class=li><label class=row><input type=checkbox ${x.done?'checked':''} onchange="tK(${x.i})"><span class="${x.done?'done':''}">${chip(x.sub)} ${esc(x.t)}</span></label><span class="sm ${!x.done&&x.due&&x.due<td?'late':'mut'}">${x.due||''} <button class=x onclick="dK(${x.i})" aria-label=Delete>×</button></span></div>`).join('')||'<p class=mut>No extra tasks yet.</p>'}</div>
+ <div class=c><h2>Weekly study rhythm</h2>${[['Sun','Applied Physics','Drawing'],['Mon','Circuits','Calculus'],['Tue','Calculus','Programming'],['Wed','Applied Physics','Circuits'],['Thu','Calculus','Workshop + Practice & Safety'],['Fri','Applied Physics','Circuits: repair weak topics'],['Sat','Long deep-dive','Weekly review']].map(x=>`<div class=li><b>${x[0]}</b><span class=mut>${x[1]} · ${x[2]}</span></div>`).join('')}<p class="mut sm" style="margin-top:10px">Block 1: 1.5 h while fresh. Block 2: 1.25 h.</p></div></div>`};
+const resourceRow=r=>Array.isArray(window.EEE_HOSTED_FILES)&&!window.EEE_HOSTED_FILES.includes(r[2])?`<div class=li><span>${esc(r[1])}</span><span class="mut sm">Not included in this deployment (large file)</span></div>`:`<div class=li><a style="color:var(--acc)" href="${esc(encodeURI(r[2]))}" target="_blank" rel="noopener">${esc(r[1])}</a><span class=mut>PDF / course file</span></div>`;
+V.lib=()=>`<div class=c><h1 style="font-size:34px;margin-bottom:4px">Your course library</h1><p class=mut>Course files are ready to open on this device. Use the assignment studio to turn reading into completed work.</p></div><div class=g>${S.sub.filter(s=>LOCAL_RESOURCES.some(r=>r[0]===s.id)).map(s=>`<div class=c style="--c:${s.color}"><h2>${chip(s.id)} ${esc(s.name)}</h2>${LOCAL_RESOURCES.filter(r=>r[0]===s.id).map(resourceRow).join('')}</div>`).join('')}</div><div class=c><h2>Useful web links</h2>${S.res.map((x,i)=>`<div class=li><a style="color:var(--acc)" href="${esc(x.u)}" target="_blank" rel="noopener">${esc(x.t)}</a><span>${chip(x.sub)} <button class=x onclick="dR(${i})" aria-label="Delete">×</button></span></div>`).join('')}</div>`;
+R();
+})();
+</script><script>
+/* Calendar tab + assignment deadlines */
+(()=>{
+const pd=()=>S.pd=S.pd||{};
+const pk=()=>(window.AP||[]).map(p=>{const t=S.tasks.filter(x=>x.pack===p.id),d=t.filter(x=>x.done).length;return{...p,all:t.length,done:d,fin:t.length>0&&d==t.length,due:pd()[p.id]||''}});
+const evs=()=>{const e=[];pk().forEach(p=>p.due&&e.push({date:p.due,sub:p.sub,t:p.title,k:'a',fin:p.fin,sub2:p.done+'/'+p.all+' steps'}));
+S.tasks.filter(x=>!x.pack&&x.due).forEach(x=>e.push({date:x.due,sub:x.sub,t:x.t,k:'t',fin:x.done}));
+S.exams.forEach(x=>x.date&&e.push({date:x.date,sub:x.sub,t:x.name,k:'e',fin:dl(x.date)<0}));return e};
+window.packDue=()=>{const o={};pk().forEach(p=>{if(p.due&&!p.fin){const n=dl(p.due);if(o[p.sub]==null||n<o[p.sub])o[p.sub]=n}});return o};
+window.dueList=()=>evs().filter(x=>x.k!='e'&&!x.fin).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({sub:x.sub,t:x.t,due:x.date}));
+window.dueTag=id=>{const d=pd()[id];if(!d)return'<span class=chip style="--c:var(--mut)">No deadline</span>';const n=dl(d);return`<span class=chip style="--c:${n<0?'var(--bad)':n<=3?'var(--acc)':'var(--ok)'}">${d} · ${n<0?'overdue':n==0?'today':n+'d left'}</span>`};
+window.setPD=(id,v)=>{pd()[id]=v;go()};
+window.selD=d=>{S.cd=d;go()};
+window.calNav=n=>{const t=iso(now()),[Y,M]=(S.cm||t.slice(0,7)).split('-').map(Number),d=new Date(Y,M-1+n,1);S.cm=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');go()};
+window.calToday=()=>{S.cm=null;S.cd=null;go()};
+const row=x=>{const n=dl(x.date),lab=n==0?'today':n>0?n+'d':x.fin?'':'overdue';return`<div class=li><span class="${x.fin?'done':''}">${x.k=='e'?'<span class=chip style="--c:var(--bad)">EXAM</span> ':''}${chip(x.sub)} ${esc(x.t)}${x.sub2?` <span class="mut sm">· ${x.sub2}</span>`:''}</span><span class="sm ${!x.fin&&n<0?'late':'mut'}">${x.date.slice(5)}${lab?' · '+lab:''}</span></div>`};
+V.cld=()=>{const td=iso(now()),m=S.cm||td.slice(0,7),[Y,M]=m.split('-').map(Number),first=new Date(Y,M-1,1).getDay(),dim=new Date(Y,M,0).getDate(),E=evs(),sel=S.cd||td,by={};
+E.forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
+let cells='';for(let i=0;i<first;i++)cells+='<div></div>';
+for(let d=1;d<=dim;d++){const ds=m+'-'+String(d).padStart(2,'0'),L=by[ds]||[];cells+=`<button class="cd ${ds==td?'tdy':''} ${ds==sel?'sel':''}" onclick="selD('${ds}')" aria-label="${ds}"><b>${d}</b><span>${L.slice(0,6).map(x=>`<i class="${x.k=='e'?'ex':''}" style="background:${sb(x.sub).color};${x.fin?'opacity:.35':''}"></i>`).join('')}</span></button>`}
+const up=E.filter(x=>!x.fin).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,8),day=E.filter(x=>x.date==sel);
+return`<div class=c><h1 style="font-size:34px;margin-bottom:4px">Deadline calendar</h1><p class=mut>Set a deadline for each assignment. It shows on the calendar, in Due soon on Today, and decides which subject gets your first study block.</p></div>
+<div class=c><h2>Assignment deadlines</h2>${pk().map(p=>`<div class=li style="flex-wrap:wrap"><span class="${p.fin?'done':''}">${chip(p.sub)} ${esc(p.title)} <span class="mut sm">${p.done}/${p.all}</span></span><span class=row>${dueTag(p.id)}<input type=date value="${p.due}" onchange="setPD('${p.id}',this.value)" aria-label="Deadline for ${esc(p.title)}"></span></div>`).join('')||'<p class=mut>No assignments found.</p>'}</div>
+<div class=g><div class=c><div class="row sb" style="margin-bottom:10px"><button class="b g2" onclick="calNav(-1)" aria-label="Previous month">‹</button><h2 style="margin:0">${new Date(Y,M-1).toLocaleString('en',{month:'long',year:'numeric'})}</h2><button class="b g2" onclick="calNav(1)" aria-label="Next month">›</button></div>
+<div class=cal7>${DN.map(x=>`<small>${x.slice(0,3)}</small>`).join('')}${cells}</div>
+<div class="row sb sm mut" style="margin-top:10px"><span>Square = assignment or task · circle = exam</span><button class="b g2" onclick="calToday()">Today</button></div></div>
+<div><div class=c><h2>${sel==td?'Today':sel}</h2>${day.map(row).join('')||'<p class=mut>Nothing due on this day.</p>'}</div><div class=c><h2>Coming up</h2>${up.map(row).join('')||'<p class=mut>Set a deadline above to see it here.</p>'}</div></div></div>`};
+R();
+})();
+</script>
+<script>
+/* Syllabus pack: Applied Physics + Calculus I, from the PU syllabus PDF */
+(()=>{
+const SYL={
+phy:[
+['Unit I · Mechanical Oscillation',['Free, damped and forced oscillation (physical meaning and equations)','Compound pendulum: minimum and maximum time period, interchangeability of suspension and oscillation points','Torsion pendulum and modulus of rigidity']],
+['Unit II · Wave Motion',['Wave velocity and particle velocity, types of waves and applications','Speed of wave in stretched string; energy, power and intensity of plane progressive wave','Standing wave, resonance and sonometer']],
+['Unit III · Acoustics',['Classification of sound waves, acoustics of building, reverberation, absorption coefficient','Noise pollution and control, sound insulation, Sabine equation','Ultrasonic waves: production, applications, non-destructive testing']],
+['Unit IV · Photonics',['Laser principles: induced absorption, spontaneous and stimulated emission, population inversion, pumping, metastable state','He-Ne laser, semiconductor laser and applications of laser','Optical fibre: types, propagation and acceptance angle, numerical aperture','Applications of optical fibre in communication, fibre sensors']],
+['Unit V · Capacitor and Dielectric',['Capacitor: types, charging and discharging','Dielectric constant, electric flux density, polarization','Gauss law in dielectric, electronic and ionic polarization (Clausius-Mossotti equation)']],
+['Unit VI · Electromagnetism',['EM oscillation: LC, damped LCR, forced EM oscillation, resonance and quality factor','Maxwell equations in integral form and conversion to differential form, continuity equation','Wave equations in free space, light as an EM wave, wave equation in dielectric medium']],
+['Unit VII · Quantum Mechanics',['Inadequacy of classical mechanics, matter wave (de Broglie equation)','Wave function and its significance, energy and momentum operators','Time independent and time dependent Schrödinger equations','Electron in metal, normalized wave function, electron in infinite potential well']],
+['Unit VIII · Thermodynamics and Heat Transfer',['Concepts, properties and state, reversible and irreversible processes','First law for closed system: internal energy, Joule law, enthalpy, specific heat','Second law: heat engine, refrigerator and heat pump COP, Kelvin-Planck and Clausius statements','Heat transfer: conduction, convection, radiation, Fourier law, 1-D steady conduction through plane wall','Radiation laws: emissive power, emissivity, Stefan-Boltzmann law, black bodies']]
+],
+cal:[
+['Unit I · Limit, Continuity and Derivatives',['Limit, continuity and differentiability','Higher order derivatives by Leibnitz method']],
+['Unit II · Applications of Derivatives',['Mean value theorems: Rolle and Lagrange','Taylor and Maclaurin series expansion','Asymptotes to Cartesian curves (up to four degrees)','Curve tracing: Cartesian and parametric form','Curvature']],
+['Unit III · Integral Calculus',['Indefinite integral and fundamental theorem of integral calculus','Definite integral and its properties','Improper integrals and comparison test','Reduction formula, Beta and Gamma functions']],
+['Unit IV · Application of Integral',['Area under a curve and between two curves, arc length','Surface and volume of solids of revolution (Cartesian and parametric)']],
+['Unit V · Partial Differentiation',['Partial derivatives','Homogeneous functions and Euler theorem (two and three variables)','Total derivatives and differentiation of implicit functions']],
+['Unit VI · Application of Partial Differentiation',['Extrema of functions of two and three variables',"Lagrange's method of undetermined multipliers (up to 2)"]],
+['Unit VII · First Order ODE',['Separable, homogeneous and exact equations','Linear, Bernoulli and Riccati equations','Mathematical modelling with first order equations']],
+['Unit VIII · Second Order ODE',['Homogeneous ODE with constant and variable coefficients, Euler-Cauchy equation','Existence and uniqueness, Wronskian and general solutions','Non-homogeneous ODE: undetermined coefficients and variation of parameters']]
+]};
+if(S.sylv!=='pu-sem1-a'){Object.entries(SYL).forEach(([id,us])=>{const seed=[];us.forEach(([u,ts])=>ts.forEach(t=>seed.push({t,d:false,u})));S.top[id]=[...seed,...(S.top[id]||[]).filter(x=>!x.u)]});S.sylv='pu-sem1-a';save()}
+V.crs=()=>`<div class=g>`+S.sub.map(s=>{const id=s.id,tp=(S.top[id]||[]).map((x,i)=>({...x,i})),dn=tp.filter(x=>x.d).length,a=S.att[id]||{p:0,t:0},ap=a.t?a.p/a.t*100:null,ms=a.t?Math.floor(a.p*100/S.ag-a.t):null,gs=[];
+tp.forEach(x=>{const u=x.u||'My own topics';let g=gs.find(y=>y.u==u);if(!g)gs.push(g={u,l:[]});g.l.push(x)});
+return `<div class=c style="--c:${s.color}"><div class="row sb"><div>${chip(id)} <b>${esc(s.name)}</b></div><span class=mut>${dn}/${tp.length} topics</span></div><div class=bar style="margin:8px 0"><i style="width:${tp.length?dn/tp.length*100:0}%"></i></div>
+${gs.map(g=>{const n=g.l.filter(x=>x.d).length;return `<div class="row sb" style="margin-top:12px"><b style="color:var(--acc)">${esc(g.u)}</b><span class="mut sm">${n}/${g.l.length}${n==g.l.length?' ✓':''}</span></div>`+g.l.map(x=>`<div class=li><label class=row><input type=checkbox ${x.d?'checked':''} onchange="tT('${id}',${x.i})"><span class="${x.d?'done':''}">${esc(x.t)}</span></label><button class=x onclick="dT('${id}',${x.i})" aria-label=Delete>✕</button></div>`).join('')}).join('')}
+<div class=row style="margin:8px 0"><input class=f id=tp_${id} placeholder="Add a syllabus topic"><button class="b g2" onclick="aT('${id}')">Add topic</button></div>
+<div class=dim><span>Attendance ${ap==null?'–':ap.toFixed(0)+'%'}</span><i></i><span>${a.p}/${a.t} classes</span></div>
+<div class=row><button class=b onclick="at('${id}',1)">Present</button><button class="b g2" onclick="at('${id}',0)">Absent</button><button class=x onclick="at('${id}',-1)">Undo</button><span class="sm ${ms!=null&&ms<0?'late':'mut'}">${ms==null?'':ms<0?'Below your '+S.ag+'% goal':'You can miss '+ms+' more'}</span></div></div>`}).join('')+`</div>`;
+R();
+})();
+</script>
+<script>
+let pendingInstallPrompt=null;
+const appStatus=document.getElementById('appStatus');
+const showAppStatus=message=>{appStatus.textContent=message;appStatus.hidden=false;clearTimeout(showAppStatus.timer);showAppStatus.timer=setTimeout(()=>appStatus.hidden=true,5000)};
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();pendingInstallPrompt=event});
+window.addEventListener('appinstalled',()=>{pendingInstallPrompt=null;showAppStatus('EEE was added to your home screen.')});
+window.installApp=async()=>{
+ if(pendingInstallPrompt){pendingInstallPrompt.prompt();const choice=await pendingInstallPrompt.userChoice;pendingInstallPrompt=null;if(choice.outcome==='accepted')showAppStatus('Installing EEE…');return}
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ showAppStatus(ios?'In Safari, tap Share, then Add to Home Screen.':'Open your browser menu and choose Install app or Add to Home screen.');
+};
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('/sw.js').catch(()=>showAppStatus('Offline support could not start. The dashboard still works online.'));
+</script>
+<script>
+(()=>{
+const cfg=window.EEE_SUPABASE_CONFIG||{}, configured=!!(cfg.url&&cfg.anonKey&&window.supabase?.createClient);
+let client=null,user=null,ready=false,saveTimer=null,channel=null,writeInFlight=false,pendingRemote=null,lastSyncedAt=null;
+const status=(message)=>{const el=document.getElementById('cloudStatus');if(el)el.textContent=message};
+const safeMessage=(error)=>String(error?.message||'Something went wrong.').slice(0,240);
+window.EEECloudCard=()=>{
+ if(!cfg.url||!cfg.anonKey)return `<div class=c><h2>Sync across devices</h2><p class=mut>Cloud sync is ready to connect. Add your Supabase project URL and publishable key to the Vercel environment, then deploy again.</p><p class="mut sm" style="margin-top:8px">Your current browser data stays on this device. Export a backup before connecting.</p></div>`;
+ if(!configured)return `<div class=c><h2>Sync across devices</h2><p class=mut>The Supabase library could not load. Reload this page while connected to the internet.</p></div>`;
+ if(user)return `<div class=c><div class="row sb"><div><h2 style="margin:0">EEE cloud sync</h2><p class=mut>${esc(user.email||'Signed in')}</p></div><button class="b g2" type=button onclick="EEECloudSignOut()">Sign out</button></div><p class="mut sm" id=cloudStatus style="margin-top:8px">Connecting your dashboard…</p><p class="mut sm" style="margin-top:8px">Changes save to your account and appear on your other signed-in devices. Export a backup before using an account with existing cloud data.</p></div>`;
+ return `<div class=c><h2>Sign in to sync your EEE dashboard</h2><p class=mut style="margin-bottom:10px">Use the same email and password on your phone and computer.</p><div class=row><input class=f id=cloudEmail type=email autocomplete=email placeholder="Email address"><input class=f id=cloudPassword type=password autocomplete=current-password placeholder="Password"><button class=b type=button onclick="EEECloudSignIn()">Sign in</button><button class="b g2" type=button onclick="EEECloudSignUp()">Create account</button></div><p class="mut sm" id=cloudStatus style="margin-top:8px">Your browser data remains available locally until you sign in.</p></div>`;
+};
+window.EEECloudSignIn=async()=>{
+ const email=document.getElementById('cloudEmail')?.value.trim(),password=document.getElementById('cloudPassword')?.value;
+ if(!email||!password){status('Enter your email and password.');return}
+ status('Signing in…');const {error}=await client.auth.signInWithPassword({email,password});status(error?safeMessage(error):'Signed in. Loading your cloud data…');
+};
+window.EEECloudSignUp=async()=>{
+ const email=document.getElementById('cloudEmail')?.value.trim(),password=document.getElementById('cloudPassword')?.value;
+ if(!email||!password){status('Enter your email and choose a password.');return}
+ if(password.length<8){status('Use a password with at least 8 characters.');return}
+ status('Creating your account…');const {data,error}=await client.auth.signUp({email,password});
+ status(error?safeMessage(error):data.session?'Account created. Loading your dashboard…':'Check your email to confirm your account, then sign in here.');
+};
+window.EEECloudSignOut=async()=>{status('Signing out…');const {error}=await client.auth.signOut();if(error)status(safeMessage(error))};
+window.EEESyncSave=(state)=>{
+ if(!ready||!user)return;
+ clearTimeout(saveTimer);const userId=user.id,snapshot=JSON.parse(JSON.stringify(state));
+ saveTimer=setTimeout(async()=>{
+  if(!ready||user?.id!==userId)return;
+  writeInFlight=true;status('Saving to your EEE account…');
+  const updatedAt=new Date().toISOString();
+  const {error}=await client.from('eee_dashboard_state').upsert({user_id:userId,data:snapshot,updated_at:updatedAt},{onConflict:'user_id'});
+  writeInFlight=false;
+  if(error){status('Saved on this device. Cloud save failed: '+safeMessage(error));return}
+  lastSyncedAt=updatedAt;status('Synced just now.');
+ },700);
+};
+const applyRemote=(row)=>{
+ if(!row?.data)return;
+ if(JSON.stringify(row.data)===JSON.stringify(S)){lastSyncedAt=row.updated_at;return}
+ S={...seed(),...row.data};try{localStorage.setItem(K,JSON.stringify(S))}catch{}
+ lastSyncedAt=row.updated_at;pendingRemote=null;R();status('Updated from your other device.');
+};
+const subscribeToCloud=(userId)=>{
+ if(channel)client.removeChannel(channel);
+ channel=client.channel('eee-dashboard-'+userId).on('postgres_changes',{event:'*',schema:'public',table:'eee_dashboard_state',filter:'user_id=eq.'+userId},payload=>{
+  const row=payload.new;if(!row?.data||writeInFlight||row.updated_at===lastSyncedAt)return;
+  if(document.activeElement?.matches?.('input,textarea,select')){pendingRemote=row;status('A change arrived from another device. Finish editing to load it.');return}
+  applyRemote(row);
+ }).subscribe();
+};
+document.addEventListener('focusout',()=>{if(!pendingRemote)return;setTimeout(()=>{if(pendingRemote&&!document.activeElement?.matches?.('input,textarea,select'))applyRemote(pendingRemote)},900)});
+const handleSession=async(session)=>{
+ const nextUser=session?.user||null;
+ if(!nextUser){ready=false;user=null;pendingRemote=null;clearTimeout(saveTimer);if(channel){client.removeChannel(channel);channel=null}status('Signed out. This browser still has its local data.');if(tab==='data')R();return}
+ if(ready&&user?.id===nextUser.id)return;
+ clearTimeout(saveTimer);ready=false;user=nextUser;status('Loading your saved dashboard…');
+ const {data:record,error}=await client.from('eee_dashboard_state').select('data,updated_at').eq('user_id',user.id).maybeSingle();
+ if(error){status('Could not load cloud data: '+safeMessage(error));if(tab==='data')R();return}
+ if(record?.data){S={...seed(),...record.data};try{localStorage.setItem(K,JSON.stringify(S))}catch{};lastSyncedAt=record.updated_at;status('Cloud data loaded.');}
+ else{
+  const updatedAt=new Date().toISOString();const {error:saveError}=await client.from('eee_dashboard_state').upsert({user_id:user.id,data:S,updated_at:updatedAt},{onConflict:'user_id'});
+  if(saveError){status('Account connected, but first save failed: '+safeMessage(saveError));if(tab==='data')R();return}
+  lastSyncedAt=updatedAt;status('This device’s dashboard was saved to your account.');
+ }
+ ready=true;subscribeToCloud(user.id);R();
+};
+if(configured){client=window.supabase.createClient(cfg.url,cfg.anonKey);client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleSession(session),0)});}
+else if(window.supabase?.createClient){window.EEECloudStatus='Add Supabase URL and publishable key in Vercel settings.';}
+R();
+})();
+</script>
+</body></html>

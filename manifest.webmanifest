@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "EEE Student Dashboard",
+  "short_name": "EEE",
+  "description": "Your semester planner, assignments, study timer, syllabus and course library.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d2846",
+  "theme_color": "#0d2846",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
