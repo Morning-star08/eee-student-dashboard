@@ -21,6 +21,8 @@ main{padding:24px;max-width:1000px;width:100%;margin:auto}
 .tb{display:grid;grid-template-columns:2fr 1fr 1fr 1.3fr;border:2px solid var(--tx);margin-bottom:18px;background:#0a203a}
 .tb>div{padding:8px 12px;border-right:1px solid var(--ln)}.tb>div:last-child{border:0}.tb small{display:block;color:var(--mut);font-size:12px}.tb b{font:600 24px 'Barlow Condensed'}
 @media(max-width:600px){.tb{grid-template-columns:1fr 1fr}.tb>div{border-bottom:1px solid var(--ln)}}
+.today-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:18px}.today-kicker{color:var(--acc);font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}.today-head h1{font-size:clamp(32px,5vw,46px);line-height:1.05;margin:6px 0}.today-clock{flex:0 0 auto;border-left:1px solid var(--ln);padding:4px 0 4px 18px}.today-clock small{display:block;color:var(--mut);font-size:11px;letter-spacing:.1em}.today-clock b{font:600 27px 'Barlow Condensed';font-variant-numeric:tabular-nums}.next-card{--next:var(--acc);position:relative;overflow:hidden;padding:20px 22px;margin:0 0 16px;border:1px solid #4f82b8;border-left:5px solid var(--next);background:linear-gradient(110deg,#173f6b,var(--pn) 70%);border-radius:4px}.next-card h2{font-size:27px;margin:3px 0}.next-card .eyebrow{color:var(--next);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}.next-card p{color:var(--mut)}.next-count{padding:7px 11px;border:1px solid var(--next);color:var(--next);font-weight:600;white-space:nowrap}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:18px}.metric{min-width:0;padding:13px 14px;border:1px solid #4f82b877;background:linear-gradient(145deg,#173f6b99,#0a203a99);border-radius:4px}.metric small{display:block;color:var(--mut);font-size:11px;letter-spacing:.07em;text-transform:uppercase}.metric .big{font-size:34px;margin:5px 0}.metric .bar{margin-top:8px}.metric .caption{color:var(--mut);font-size:12px}
+@media(max-width:600px){.today-head{align-items:flex-start}.today-clock{padding-left:10px}.today-clock b{font-size:23px}.next-card{padding:16px}.next-card .row{align-items:flex-start}.next-count{white-space:normal;text-align:center;font-size:12px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.metric{padding:11px}.metric .big{font-size:30px}}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sb{justify-content:space-between}
 .mut{color:var(--mut)}.sm{font-size:13px}.big{font-size:40px;line-height:1}
 input,select{background:var(--pn);border:1px solid var(--ln);color:var(--tx);padding:8px 10px;font:inherit;min-width:0;border-radius:2px}
@@ -355,6 +357,40 @@ const handleSession=async(session)=>{
 };
 if(configured){client=window.supabase.createClient(cfg.url,cfg.anonKey);client.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>handleSession(session),0)});}
 else if(window.supabase?.createClient){window.EEECloudStatus='Add Supabase URL and publishable key in Vercel settings.';}
+R();
+})();
+</script>
+<script>
+(()=>{
+const originalToday=V.today;
+const takeDiv=(html,marker)=>{
+ const start=html.indexOf(marker);if(start<0)return{html,block:''};
+ const tags=/<\/?div\b[^>]*>/gi;tags.lastIndex=start;let depth=0,match;
+ while((match=tags.exec(html))){if(match[0][1]==='/')depth--;else depth++;if(depth===0){const end=tags.lastIndex;return{html:html.slice(0,start)+html.slice(end),block:html.slice(start,end),at:start}}}
+ return{html,block:''};
+};
+V.today=()=>{
+ const n=now(),d=n.getDay(),minutes=n.getHours()*60+n.getMinutes(),date=iso(n);
+ const classes=S.tt.filter(x=>x.d===d).sort((a,b)=>tm(a.s)-tm(b.s));
+ const next=classes.find(x=>tm(x.e)>minutes);
+ const welcome=n.getHours()<12?'Good morning':n.getHours()<18?'Good afternoon':'Good evening';
+ let html=originalToday();
+ html=takeDiv(html,'<div class=tb>').html;
+ let headingAt=html.indexOf('<h1 style="font-size:34px;margin-bottom:6px">');
+ if(headingAt>=0){const headingEnd=html.indexOf('</h1>',headingAt)+5;html=html.slice(0,headingAt)+html.slice(headingEnd);}
+ const nextAt=html.indexOf('<div class=dim>');
+ if(nextAt>=0)html=takeDiv(html,'<div class=dim>').html;
+ else{const pAt=html.indexOf('<p class=mut>',headingAt);if(pAt>=0){const pEnd=html.indexOf('</p>',pAt)+4;html=html.slice(0,pAt)+html.slice(pEnd)}}
+ const mood=d===6?`<section class=next-card style="--next:var(--ok)"><div class=eyebrow>Saturday · Reset and review</div><h2>No classes today</h2><p>Take a breath, then use the plan below for a relaxed catch-up.</p></section>`:next?`<section class=next-card style="--next:${sb(next.sub).color}"><div class=eyebrow>${minutes>=tm(next.s)?'In class now':'Up next'}</div><div class="row sb"><div><h2>${esc(sb(next.sub).name)}</h2><p>${next.s}–${next.e}${next.room?' · '+esc(next.room):''}</p></div><span class=next-count>${minutes>=tm(next.s)?'In progress':Math.floor((tm(next.s)-minutes)/60)+'h '+((tm(next.s)-minutes)%60)+'m'}</span></div></section>`:`<section class=next-card><div class=eyebrow>Today’s classes</div><h2>All done for today</h2><p>Take a break or use the plan below for a study block.</p></section>`;
+ const hero=`<div class=today-head><div><div class=today-kicker>EEE · Semester 1 · ${DN[d]} · ${date}</div><h1>${welcome}, ${esc(S.name)}</h1><p class=mut>Your day, at a glance.</p></div><div class=today-clock><small>LOCAL TIME</small><b id=ck>--:--:--</b></div></div>${mood}`;
+ html=html.slice(0,headingAt)+hero+html.slice(headingAt);
+ const tile=takeDiv(html,'<div class=tiles>');
+ if(tile.block){const w=wk(),weekMinutes=Object.values(w).reduce((a,b)=>a+b,0),weekPct=Math.min(100,Math.round(weekMinutes/60/S.goal*100));const topics=Object.values(S.top).flat(),topicPct=topics.length?Math.round(topics.filter(x=>x.d).length/topics.length*100):0;
+  const metrics=`<div class=metrics><div class=metric><small>Classes today</small><div class=big>${classes.length}</div><div class=caption>${classes.length?'On your timetable':'No classes scheduled'}</div></div><div class=metric><small>Studied today</small><div class=big>${Math.floor(S.logs.filter(x=>x.date===date).reduce((a,x)=>a+x.min,0)/60)}h ${S.logs.filter(x=>x.date===date).reduce((a,x)=>a+x.min,0)%60}m</div><div class=caption>Study time logged</div></div><div class=metric><small>Open tasks</small><div class=big>${S.tasks.filter(x=>!x.done).length}</div><div class=caption>Still to complete</div></div><div class=metric><small>Syllabus complete</small><div class=big>${topics.length?topicPct+'%':'—'}</div><div class=bar><i style="width:${topicPct}%;--c:var(--ok)"></i></div></div><div class=metric><small>Weekly study goal</small><div class=big>${(weekMinutes/60).toFixed(1)}h</div><div class=caption>${S.goal}h goal · ${weekPct}%</div><div class=bar><i style="width:${weekPct}%;--c:var(--acc)"></i></div></div></div>`;
+  html=tile.html.slice(0,tile.at)+metrics+tile.html.slice(tile.at);
+ }
+ return html;
+};
 R();
 })();
 </script>
