@@ -453,8 +453,8 @@
       };
       const icon = (name,size=18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name]||iconPaths.file}</svg>`;
       const baseData = () => ({
-        theme:'black', profile:{name:'Krish',program:'Electrical Engineering ? Semester I'}, weeklyGoal:20,
-        courses:COURSE_SEED.map(c=>({...c,progress:0,grade:'?',attendance:0,topicsDone:0,topicsTotal:10})),
+        theme:'black', profile:{name:'Krish',program:'Electrical Engineering, Semester I'}, weeklyGoal:20,
+        courses:COURSE_SEED.map(c=>({...c,progress:0,grade:'\u2014',attendance:0,topicsDone:0,topicsTotal:10})),
         timetable:[],studyRoutine:[],tasks:[],exams:[],attendanceGoal:80,officeStart:'16:00',resources:[
           {id:uid(),title:'Applied Physics assignments',course:'phy',url:'/assigments/Physis.pdf',favorite:false},
           {id:uid(),title:'Applied Physics reference book',course:'phy',url:'/PDFs/Applied Physics/applied physics book (1).pdf',favorite:false},
@@ -464,8 +464,8 @@
           {id:uid(),title:'Basic Electrical Circuits assignments',course:'cir',url:'/assigments/electrcal_cricuts.pdf',favorite:false},
           {id:uid(),title:'Basic Electrical Circuits syllabus',course:'cir',url:'/PDFs/Basic_electical_cricuits/BE Sem I - syllabus of bachelor of electrical engineering in pokhara university_.pdf',favorite:false},
           {id:uid(),title:'Electrical Engineering curriculum',course:'cir',url:'/PDFs/PU_BE_Electrical_Electronics_Curriculum_2022.pdf',favorite:false},
-          {id:uid(),title:'Programming Chapters 1?2',course:'cmp',url:'/PDFs/Programing/Ch-1,2.pdf',favorite:false},
-          {id:uid(),title:'Programming Chapters 7?8',course:'cmp',url:'/PDFs/Programing/Ch-7,8.pdf',favorite:false},
+          {id:uid(),title:'Programming Chapters 1-2',course:'cmp',url:'/PDFs/Programing/Ch-1,2.pdf',favorite:false},
+          {id:uid(),title:'Programming Chapters 7-8',course:'cmp',url:'/PDFs/Programing/Ch-7,8.pdf',favorite:false},
           {id:uid(),title:'Programming solved problems',course:'cmp',url:'/PDFs/Programing/SolvedProblems.pdf',favorite:false},
           {id:uid(),title:'Programming exam solutions',course:'cmp',url:'/PDFs/Programing/C exam solutions-PU TECH CLUB (1).pdf',favorite:false},
           {id:uid(),title:'Electrical Installation Chapter 1',course:'ele',url:'/PDFs/Electrical_installation/Chapter 1.pdf',favorite:false},
@@ -486,7 +486,7 @@
         d.grades=old.marks||{};
         d.logs=(old.logs||[]).map(x=>({id:uid(),course:idMap[x.sub]||'phy',minutes:Number(x.min)||0,date:x.date||today()}));
         d.resources=[...d.resources,...(old.res||[]).filter(x=>x.t&&x.u).map(x=>({id:uid(),title:x.t,course:idMap[x.sub]||'phy',url:x.u,favorite:false}))];
-        const packNames={'calculus-i-2026':'Calculus I ? Assignment I','circuits-problem-set':'Basic Electrical Circuits ? Problem Set','physics-oscillation':'Applied Physics ? Mechanical Oscillation Set','installation-drawing':'Electrical Installation ? Installation Drawing','drawing-sheets':'Engineering Drawing ? Complete All Sheets'};
+        const packNames={'calculus-i-2026':'Calculus I: Assignment I','circuits-problem-set':'Basic Electrical Circuits: Problem Set','physics-oscillation':'Applied Physics: Mechanical Oscillation Set','installation-drawing':'Electrical Installation: Installation Drawing','drawing-sheets':'Engineering Drawing: Complete All Sheets'};
         d.calendarEvents=[...(old.calendarEvents||[]).map(x=>({id:x.id||uid(),title:x.title||'Reminder',course:idMap[x.sub]||'phy',date:x.date,kind:x.type==='assignment'?'Assignment':'Event'})),...Object.entries(old.pd||{}).filter(([,date])=>date).map(([pack,date])=>({id:uid(),title:packNames[pack]||pack.replaceAll('-',' '),course:pack.startsWith('circuits')?'cir':pack.startsWith('calculus')?'cal':pack.startsWith('installation')?'ele':pack.startsWith('drawing')?'drw':'phy',date,kind:'Assignment'}))];
         return d;
       };
@@ -621,8 +621,8 @@
               <section class="card">${panelTitle('Today’s timetable',`${agenda.length} scheduled classes`, '<button class="subtle-link" data-page="timetable">Full class routine →</button>')}
                 ${agenda.length?`<div class="agenda-list">${agenda.map(item=>`<div class="agenda-item ${minutes(item.start)<=nowMin&&minutes(item.end)>nowMin?'current':''}"><div class="agenda-time">${timeLabel(item.start)}<small>${timeLabel(item.end)}</small></div><div class="agenda-body" style="--course-color:${escapeHTML(course(item.course).color)}"><strong>${escapeHTML(course(item.course).name)}</strong><p>${escapeHTML(item.room||course(item.course).code)} ${minutes(item.start)<=nowMin&&minutes(item.end)>nowMin?'<span class="pill accent" style="margin-left:5px">Now</span>':''}</p></div></div>`).join('')}</div>`:`<div class="empty-state">No classes scheduled for today.</div>`}
               </section>
-              <section class="card">${panelTitle('Today?s study routine','Your study blocks, planned around today?s classes', '<button class="subtle-link" data-page="study-routine">Edit routine ?</button>')}
-                ${studyBlocks.length?`<div class="agenda-list">${studyBlocks.map(item=>{const t=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;return `<div class="agenda-item"><div class="agenda-time">${timeLabel(t(item.start))}<small>${timeLabel(t(item.end))}</small></div><div class="agenda-body" style="--course-color:${escapeHTML(course(item.course).color)}"><strong>${escapeHTML(course(item.course).name)}</strong><p>${escapeHTML(item.topic)} ? ${item.personal?'Your weekly plan':'Suggested focus, 90 minutes'}</p></div><button class="icon-btn" data-action="start-suggestion" data-course="${escapeHTML(item.course)}" aria-label="Start studying ${escapeHTML(course(item.course).name)}">${icon('arrow',14)}</button></div>`}).join('')}</div>`:'<div class="empty-state">No study blocks left in today?s schedule. Plan another day in Study Routine.</div>'}
+              <section class="card">${panelTitle("Today's study routine","Your study blocks, planned around today's classes", '<button class="subtle-link" data-page="study-routine">Edit routine</button>')}
+                ${studyBlocks.length?`<div class="agenda-list">${studyBlocks.map(item=>{const t=n=>`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;return `<div class="agenda-item"><div class="agenda-time">${timeLabel(t(item.start))}<small>${timeLabel(t(item.end))}</small></div><div class="agenda-body" style="--course-color:${escapeHTML(course(item.course).color)}"><strong>${escapeHTML(course(item.course).name)}</strong><p>${escapeHTML(item.topic)} &middot; ${item.personal?'Your weekly plan':'Suggested focus, 90 minutes'}</p></div><button class="icon-btn" data-action="start-suggestion" data-course="${escapeHTML(item.course)}" aria-label="Start studying ${escapeHTML(course(item.course).name)}">${icon('arrow',14)}</button></div>`}).join('')}</div>`:'<div class="empty-state">No study blocks left in today&#39;s schedule. Plan another day in Study Routine.</div>'}
               </section>
               <section class="card">${panelTitle('Your priorities','The nearest unfinished items', '<button class="subtle-link" data-page="assignments">All assignments →</button>')}
                 ${taskItems.length?`<div class="task-list">${taskItems.map(t=>taskHTML(t)).join('')}</div>`:'<div class="empty-state">Nothing pending. Add a task when something needs your attention.</div>'}
