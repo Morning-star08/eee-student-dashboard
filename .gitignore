@@ -7,3 +7,6 @@ tmp/
 .env.*
 !.env.example
 PDFs/Applied Physics/Physics.pdf
+
+.vercel
+.env*

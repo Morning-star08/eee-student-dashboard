@@ -5,7 +5,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parent
 ALLOWED_FILES = {
-    "dashboard.html",
+    "index.html",
     "manifest.webmanifest",
     "sw.js",
     "icon.svg",
@@ -22,7 +22,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path).lstrip("/")
         if path == "":
             self.send_response(302)
-            self.send_header("Location", "/dashboard.html")
+            self.send_header("Location", "/index.html")
             self.end_headers()
             return
 
@@ -35,7 +35,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
         path = unquote(urlsplit(self.path).path).lstrip("/")
         if path == "":
             self.send_response(302)
-            self.send_header("Location", "/dashboard.html")
+            self.send_header("Location", "/index.html")
             self.end_headers()
             return
         if not self.is_allowed(path):

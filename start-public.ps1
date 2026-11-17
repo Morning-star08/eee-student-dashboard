@@ -17,11 +17,11 @@ $server = Start-Process -FilePath 'python' `
 try {
   Start-Sleep -Seconds 1
   try {
-    Invoke-WebRequest -Uri "http://localhost:$port/dashboard.html" -UseBasicParsing -TimeoutSec 4 | Out-Null
+    Invoke-WebRequest -Uri "http://localhost:$port/" -UseBasicParsing -TimeoutSec 4 | Out-Null
   } catch {
     throw "The dashboard server did not start on port $port. Check whether another app is already using that port."
   }
-  Write-Host "Local server running on http://localhost:$port/dashboard.html"
+  Write-Host "Local server running on http://localhost:$port/"
   Write-Host "Opening a temporary public tunnel..."
   npx --yes localtunnel --port $port
 }

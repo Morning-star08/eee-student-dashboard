@@ -6,10 +6,9 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 const output = path.join(root, 'dist');
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
-for (const file of ['dashboard.html', 'manifest.webmanifest', 'sw.js', 'icon.svg']) {
+for (const file of ['index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg']) {
   await copyFile(path.join(root, file), path.join(output, file));
 }
-await copyFile(path.join(root, 'dashboard.html'), path.join(output, 'index.html'));
 
 const config = { url: process.env.SUPABASE_URL || '', anonKey: process.env.SUPABASE_ANON_KEY || '' };
 const hostedFiles = [];

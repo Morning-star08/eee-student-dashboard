@@ -1,5 +1,5 @@
 const CACHE_NAME='eee-v2';
-const SHELL=['/','/dashboard.html','/manifest.webmanifest','/icon.svg','/supabase-config.js'];
+const SHELL=['/','/index.html','/manifest.webmanifest','/icon.svg','/supabase-config.js'];
 
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(SHELL)));
@@ -31,6 +31,6 @@ self.addEventListener('fetch',event=>{
   event.respondWith(fetch(request).then(response=>{
    if(response.ok)caches.open(CACHE_NAME).then(cache=>cache.put(request,response.clone()));
    return response;
-  }).catch(async()=>await caches.match(request)||await caches.match('/')||await caches.match('/dashboard.html')));
+  }).catch(async()=>await caches.match(request)||await caches.match('/')||await caches.match('/index.html')));
  }
 });
