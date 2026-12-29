@@ -172,6 +172,12 @@
     .weekly-card { display:flex; flex-direction:column; justify-content:space-between; padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--panel); }
     .weekly-card h2 { margin:0; font-size:14px; }
     .weekly-card p { margin:4px 0 0; color:var(--muted); font-size:10px; }
+    .deadline-card { position:relative; overflow:hidden; min-height:220px; }
+    .deadline-card:after { content:""; position:absolute; width:130px; height:130px; right:-64px; bottom:-64px; border:1px solid color-mix(in srgb,var(--accent) 28%,transparent); border-radius:50%; box-shadow:0 0 0 18px color-mix(in srgb,var(--accent) 5%,transparent),0 0 0 38px color-mix(in srgb,var(--accent) 3%,transparent); pointer-events:none; }
+    .deadline-main { position:relative; z-index:1; margin-top:22px; }
+    .deadline-main strong { display:block; margin-top:7px; font-size:17px; line-height:1.3; }
+    .deadline-main p { margin-top:6px; font-size:10px; }
+    .deadline-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:18px; }
     .weekly-content { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:18px; }
     .weekly-value { font-size:32px; font-weight:720; line-height:1.1; letter-spacing:-1px; }
     .weekly-value small { color:var(--muted); font-size:11px; font-weight:450; letter-spacing:0; }
@@ -323,6 +329,8 @@
     .astra-form textarea { grid-column:1/-1; }
     .astra-history { padding:16px; }
     @media(max-width:850px){.astra-hero{grid-template-columns:1fr;gap:10px}.astra-brand{margin-bottom:24px}.astra-art{max-width:350px}.astra-desk{grid-template-columns:1fr}.astra-book-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:850px){.overview-hero-grid{grid-template-columns:minmax(0,1.25fr) minmax(230px,.9fr)}}
+    @media(max-width:640px){.overview-hero-grid{grid-template-columns:1fr}.class-hero,.deadline-card{min-height:190px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{padding:12px}}
     @media(max-width:640px){.astra-hero{padding:20px 16px}.astra-title{font-size:clamp(42px,12vw,58px)}.astra-art{max-width:300px}.astra-book-grid{grid-template-columns:1fr}.astra-timer-grid{grid-template-columns:1fr}.astra-form{grid-template-columns:1fr 1fr}.astra-form input:first-child,.astra-form textarea,.astra-form button{grid-column:1/-1}.astra-shelf-head{align-items:flex-start;flex-direction:column}}
     .reading-shelf { padding:clamp(17px,2.4vw,26px); }
     .reading-section-head { display:flex; justify-content:space-between; align-items:end; gap:14px; margin-bottom:16px; }
@@ -933,17 +941,20 @@
           heroTime=next.current?`Ends in ${durationLabel(Math.max(0,minutes(next.end)-nowMin))}`:next.offset===0?`Starts in ${durationLabel(Math.max(0,minutes(next.start)-nowMin))}`:`${label} at ${timeLabel(next.start)}`;
         }
         const agenda=scheduleToday(), openTasks=data.tasks.filter(t=>!t.done).length;
-        const dueSoon=upcomingEvents().filter(e=>(parseISO(e.date)-parseISO(today()))/86400000<=7).length;
+        const deadlineTasks=sortedTasks().filter(t=>!t.done&&t.due), nextDeadline=deadlineTasks[0];
+        const dueThisWeek=deadlineTasks.filter(t=>{const days=Math.round((parseISO(t.due)-parseISO(today()))/86400000);return days>=0&&days<=7;}).length;
+        const overdueTasks=deadlineTasks.filter(t=>parseISO(t.due)<parseISO(today())).length;
         const taskItems=sortedTasks().filter(t=>!t.done).slice(0,4), resourceCount=data.resources.length;
+        const noticeCount=(data.notices||[]).length;
         return `
           <div class="overview-hero-grid">
             <section class="class-hero"><div><span class="hero-kicker"><i class="live-dot"></i>${heroKicker}</span><h2>${escapeHTML(heroTitle)}</h2><p>${escapeHTML(heroDesc)}</p></div><div class="hero-bottom"><span class="hero-time">? &nbsp;${escapeHTML(heroTime)}</span><button class="btn" data-page="timetable">Open class routine ${icon('arrow',13)}</button></div></section>
-            <section class="weekly-card"><div><span class="eyebrow">WELCOME</span><h2 style="margin-top:7px">Your class at a glance</h2><p>Classes, assignments, and resources in one place.</p></div><div class="weekly-content"><div><div class="weekly-value">${data.courses.length}</div><p style="margin-top:5px">courses this semester</p><button class="subtle-link" data-action="show-welcome">Open welcome notice ></button></div><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="41" fill="none" stroke="var(--panel-3)" stroke-width="7"/><circle cx="50" cy="50" r="41" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="257.6" stroke-dashoffset="${257.6*(1-Math.min(100,Math.round(resourceCount/20*100))/100)}"/></svg><span>${resourceCount}</span></div></div></section>
+            <section class="weekly-card deadline-card"><div><span class="eyebrow">YOUR NEXT MOVE</span><h2 style="margin-top:7px">${overdueTasks?`${overdueTasks} assignment${overdueTasks===1?'':'s'} overdue`:'Keep your week on track'}</h2><p>${dueThisWeek?`${dueThisWeek} deadline${dueThisWeek===1?'':'s'} coming up this week.`:'Your class deadlines at a glance.'}</p></div><div class="deadline-main">${nextDeadline?`<span class="pill ${dueClass(nextDeadline.due)}">${escapeHTML(dueLabel(nextDeadline.due))}</span><strong>${escapeHTML(nextDeadline.title)}</strong><p>${escapeHTML(course(nextDeadline.course).name)}</p>`:`<span class="stat-icon">${icon('check',15)}</span><strong>${openTasks?'No dated deadlines yet':'You are all caught up'}</strong><p>${openTasks?`${openTasks} open assignment${openTasks===1?'':'s'} to work through.`:'No open assignments right now.'}</p>`}</div><div class="deadline-foot"><span class="tiny muted">${openTasks} open assignment${openTasks===1?'':'s'}</span><button class="subtle-link" data-page="assignments">View assignments ${icon('arrow',12)}</button></div></section>
           </div>
           <div class="stats-grid">
             <div class="stat-card"><div class="stat-head"><span>Classes today</span><span class="stat-icon">${icon('calendar',15)}</span></div><div class="stat-value">${agenda.length}</div><div class="stat-foot">On your timetable</div></div>
-            <div class="stat-card"><div class="stat-head"><span>Open assignments</span><span class="stat-icon">${icon('check',15)}</span></div><div class="stat-value">${openTasks}</div><div class="stat-foot">Across all courses</div></div>
-            <div class="stat-card"><div class="stat-head"><span>Courses</span><span class="stat-icon">${icon('book',15)}</span></div><div class="stat-value">${data.courses.length}</div><div class="stat-foot">In this semester</div></div>
+            <div class="stat-card"><div class="stat-head"><span>Due this week</span><span class="stat-icon">${icon('check',15)}</span></div><div class="stat-value">${dueThisWeek}</div><div class="stat-foot">${overdueTasks?`${overdueTasks} overdue · `:''}${openTasks} open total</div></div>
+            <div class="stat-card"><div class="stat-head"><span>Class notices</span><span class="stat-icon">${icon('bolt',15)}</span></div><div class="stat-value">${noticeCount}</div><div class="stat-foot">Updates for everyone</div></div>
             <div class="stat-card"><div class="stat-head"><span>Library files</span><span class="stat-icon">${icon('file',15)}</span></div><div class="stat-value">${resourceCount}</div><div class="stat-foot">Study resources</div></div>
           </div>
           <div class="dashboard-grid">
