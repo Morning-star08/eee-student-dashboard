@@ -172,12 +172,17 @@
     .weekly-card { display:flex; flex-direction:column; justify-content:space-between; padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--panel); }
     .weekly-card h2 { margin:0; font-size:14px; }
     .weekly-card p { margin:4px 0 0; color:var(--muted); font-size:10px; }
-    .deadline-card { position:relative; overflow:hidden; min-height:220px; }
-    .deadline-card:after { content:""; position:absolute; width:130px; height:130px; right:-64px; bottom:-64px; border:1px solid color-mix(in srgb,var(--accent) 28%,transparent); border-radius:50%; box-shadow:0 0 0 18px color-mix(in srgb,var(--accent) 5%,transparent),0 0 0 38px color-mix(in srgb,var(--accent) 3%,transparent); pointer-events:none; }
-    .deadline-main { position:relative; z-index:1; margin-top:22px; }
-    .deadline-main strong { display:block; margin-top:7px; font-size:17px; line-height:1.3; }
-    .deadline-main p { margin-top:6px; font-size:10px; }
-    .deadline-foot { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:18px; }
+    .spotlight-card { position:relative; isolation:isolate; overflow:hidden; min-height:220px; padding:20px; border:1px solid color-mix(in srgb,var(--accent) 28%,var(--line)); border-radius:18px; background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--accent) 12%,var(--panel)) 0%,var(--panel) 57%); }
+    .spotlight-card:after { content:""; position:absolute; z-index:-1; width:150px; height:150px; right:-90px; top:-91px; border:1px solid color-mix(in srgb,var(--accent) 32%,transparent); border-radius:50%; box-shadow:0 0 0 18px color-mix(in srgb,var(--accent) 5%,transparent),0 0 0 38px color-mix(in srgb,var(--accent) 3%,transparent); pointer-events:none; }
+    .spotlight-label { display:flex; align-items:center; gap:8px; color:var(--accent); font-size:9px; font-weight:800; letter-spacing:1.25px; text-transform:uppercase; }
+    .spotlight-label .stat-icon { width:28px; height:28px; }
+    .spotlight-notice-title { margin:14px 0 6px; font-size:clamp(17px,1.7vw,21px); line-height:1.2; letter-spacing:-.3px; }
+    .spotlight-notice-body { display:-webkit-box; overflow:hidden; margin:0; color:var(--muted); font-size:10px; line-height:1.55; white-space:pre-wrap; -webkit-box-orient:vertical; -webkit-line-clamp:4; }
+    .spotlight-assignment { margin-top:17px; padding-top:13px; border-top:1px solid var(--line); }
+    .spotlight-assignment-head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .spotlight-assignment-head small { color:var(--muted); font-size:8px; font-weight:750; letter-spacing:1px; text-transform:uppercase; }
+    .spotlight-assignment strong { display:block; margin-top:8px; font-size:12px; }
+    .spotlight-assignment p { margin:4px 0 0; color:var(--muted); font-size:9px; }
     .admin-publish-tools { padding:0; overflow:hidden; border-color:color-mix(in srgb,var(--accent) 24%,var(--line)); background:linear-gradient(145deg,color-mix(in srgb,var(--accent) 4%,var(--panel)),var(--panel) 48%); }
     .admin-publish-tools > summary { display:flex; align-items:center; justify-content:space-between; gap:14px; min-height:62px; padding:14px 17px; cursor:pointer; list-style:none; }
     .admin-publish-tools > summary::-webkit-details-marker { display:none; }
@@ -348,7 +353,7 @@
     .astra-history { padding:16px; }
     @media(max-width:850px){.astra-hero{grid-template-columns:1fr;gap:10px}.astra-brand{margin-bottom:24px}.astra-art{max-width:350px}.astra-desk{grid-template-columns:1fr}.astra-book-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:850px){.overview-hero-grid{grid-template-columns:minmax(0,1.25fr) minmax(230px,.9fr)}}
-    @media(max-width:640px){.overview-hero-grid{grid-template-columns:1fr}.class-hero,.deadline-card{min-height:190px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{padding:12px}}
+    @media(max-width:640px){.overview-hero-grid{grid-template-columns:1fr}.class-hero,.spotlight-card{min-height:190px}.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat-card{padding:12px}}
     @media(max-width:640px){.astra-hero{padding:20px 16px}.astra-title{font-size:clamp(42px,12vw,58px)}.astra-art{max-width:300px}.astra-book-grid{grid-template-columns:1fr}.astra-timer-grid{grid-template-columns:1fr}.astra-form{grid-template-columns:1fr 1fr}.astra-form input:first-child,.astra-form textarea,.astra-form button{grid-column:1/-1}.astra-shelf-head{align-items:flex-start;flex-direction:column}}
     .reading-shelf { padding:clamp(17px,2.4vw,26px); }
     .reading-section-head { display:flex; justify-content:space-between; align-items:end; gap:14px; margin-bottom:16px; }
@@ -963,11 +968,11 @@
         const dueThisWeek=deadlineTasks.filter(t=>{const days=Math.round((parseISO(t.due)-parseISO(today()))/86400000);return days>=0&&days<=7;}).length;
         const overdueTasks=deadlineTasks.filter(t=>parseISO(t.due)<parseISO(today())).length;
         const taskItems=sortedTasks().filter(t=>!t.done).slice(0,4), resourceCount=data.resources.length;
-        const noticeCount=(data.notices||[]).length;
+        const noticeCount=(data.notices||[]).length, latestNotice=data.notices?.[0];
         return `
           <div class="overview-hero-grid">
             <section class="class-hero"><div><span class="hero-kicker"><i class="live-dot"></i>${heroKicker}</span><h2>${escapeHTML(heroTitle)}</h2><p>${escapeHTML(heroDesc)}</p></div><div class="hero-bottom"><span class="hero-time">? &nbsp;${escapeHTML(heroTime)}</span><button class="btn" data-page="timetable">Open class routine ${icon('arrow',13)}</button></div></section>
-            <section class="weekly-card deadline-card"><div><span class="eyebrow">YOUR NEXT MOVE</span><h2 style="margin-top:7px">${overdueTasks?`${overdueTasks} assignment${overdueTasks===1?'':'s'} overdue`:'Keep your week on track'}</h2><p>${dueThisWeek?`${dueThisWeek} deadline${dueThisWeek===1?'':'s'} coming up this week.`:'Your class deadlines at a glance.'}</p></div><div class="deadline-main">${nextDeadline?`<span class="pill ${dueClass(nextDeadline.due)}">${escapeHTML(dueLabel(nextDeadline.due))}</span><strong>${escapeHTML(nextDeadline.title)}</strong><p>${escapeHTML(course(nextDeadline.course).name)}</p>`:`<span class="stat-icon">${icon('check',15)}</span><strong>${openTasks?'No dated deadlines yet':'You are all caught up'}</strong><p>${openTasks?`${openTasks} open assignment${openTasks===1?'':'s'} to work through.`:'No open assignments right now.'}</p>`}</div><div class="deadline-foot"><span class="tiny muted">${openTasks} open assignment${openTasks===1?'':'s'}</span><button class="subtle-link" data-page="assignments">View assignments ${icon('arrow',12)}</button></div></section>
+            <section class="spotlight-card"><div class="spotlight-label"><span class="stat-icon">${icon('bolt',14)}</span>Latest class notice</div>${latestNotice?`<h2 class="spotlight-notice-title">${escapeHTML(latestNotice.title||'Class update')}</h2><p class="spotlight-notice-body">${escapeHTML(latestNotice.body||'There is a new update for the class.')}</p>`:`<h2 class="spotlight-notice-title">No notices yet</h2><p class="spotlight-notice-body">Class notices will show here when they are posted.</p>`}<div class="spotlight-assignment"><div class="spotlight-assignment-head"><small>Next assignment</small><button class="subtle-link" data-page="assignments">All assignments ${icon('arrow',11)}</button></div>${nextDeadline?`<strong>${escapeHTML(nextDeadline.title)}</strong><p>${escapeHTML(course(nextDeadline.course).name)} · <span class="pill ${dueClass(nextDeadline.due)}">${escapeHTML(dueLabel(nextDeadline.due))}</span></p>`:`<strong>${openTasks?'No dated deadline':'You are all caught up'}</strong><p>${openTasks?`${openTasks} open assignments to work through.`:'No open assignments right now.'}</p>`}</div></section>
           </div>
           <div class="stats-grid">
             <div class="stat-card"><div class="stat-head"><span>Classes today</span><span class="stat-icon">${icon('calendar',15)}</span></div><div class="stat-value">${agenda.length}</div><div class="stat-foot">On your timetable</div></div>
