@@ -200,6 +200,12 @@
     .admin-tool .field { margin:0; }
     .admin-tool label { color:var(--muted); font-size:9px; }
     .admin-tool textarea { min-height:72px; }
+    .admin-content-list { display:grid; gap:7px; margin-top:12px; }
+    .admin-content-row { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:var(--panel); }
+    .admin-content-row strong { display:block; font-size:10px; }
+    .admin-content-row small { display:block; margin-top:3px; color:var(--muted); font-size:9px; line-height:1.4; }
+    .popup-visibility { display:flex; align-items:center; gap:8px; margin:2px 0 4px; color:var(--text)!important; font-size:9px!important; }
+    .popup-visibility input { width:15px; height:15px; accent-color:var(--accent); }
     @media(max-width:640px){.admin-tools-body{grid-template-columns:1fr}.admin-tool.wide{grid-column:auto}.admin-publish-tools>summary{padding:12px}.admin-tool{padding:12px}}
     .weekly-content { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:18px; }
     .weekly-value { font-size:32px; font-weight:720; line-height:1.1; letter-spacing:-1px; }
@@ -788,7 +794,7 @@
       let readingFocus={duration:25*60,remaining:25*60,running:false,startedAt:null,bookId:'',mode:'focus',completedPomodoros:0};
       let timerAudioContext=null;
       let toastTimer=null;
-      let cloudClient=null,cloudUser=null,cloudChannel=null,cloudTimer=null,cloudReady=false,cloudStatus='Public class view';
+      let cloudClient=null,cloudUser=null,cloudChannel=null,cloudTimer=null,cloudReady=false,cloudBootComplete=false,cloudStatus='Public class view';
       let portalIsAdmin=false,portalContent=null,portalSubmissions=[];
       const save = () => { try { localStorage.setItem(STORAGE_KEY,JSON.stringify(data)); } catch(e) { console.warn('Could not save dashboard data',e); } if(cloudUser&&cloudReady){clearTimeout(cloudTimer);cloudTimer=setTimeout(syncCloud,700);} };
       const syncCloud = async () => { if(!cloudClient||!cloudUser)return;cloudStatus='Syncing?';if(activePage==='settings')render();const {error}=await cloudClient.from('eee_dashboard_state').upsert({user_id:cloudUser.id,data,updated_at:new Date().toISOString()},{onConflict:'user_id'});cloudStatus=error?`Sync error: ${error.message}`:'Synced to Supabase';if(activePage==='settings')render(); };
@@ -861,7 +867,7 @@
       };
       const connectCloud = async () => {
         const cfg=window.EEE_SUPABASE_CONFIG;
-        if(!cfg?.url||!cfg?.anonKey||!window.supabase){cloudStatus='Showing starter class content. Connect Supabase to enable public submissions and admin review.';render();return;}
+        if(!cfg?.url||!cfg?.anonKey||!window.supabase){cloudStatus='Showing starter class content. Connect Supabase to enable public submissions and admin review.';cloudBootComplete=true;render();return;}
         cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey);
         try{
           const hasPublished=await loadPublicContent();
@@ -869,6 +875,7 @@
           if(cloudUser){const {data:admin}=await cloudClient.from('class_portal_admins').select('user_id').eq('user_id',cloudUser.id).maybeSingle();portalIsAdmin=!!admin;cloudReady=portalIsAdmin;if(portalIsAdmin){await loadCloud();if(hasPublished)applyPublicContent(portalContent);else await publishPublicContent();await loadPortalSubmissions();}else{cloudUser=null;cloudStatus='Public class view. Admin access is limited to the approved site owner.';}}
           cloudChannel=cloudClient.channel('public-class-portal').on('postgres_changes',{event:'*',schema:'public',table:'class_portal_content',filter:'id=eq.1'},payload=>{if(payload.new?.content){portalContent=payload.new.content;applyPublicContent(portalContent);render();}}).subscribe();
         }catch(e){cloudStatus=`Public class view. Supabase connection error: ${e.message}`;}
+        cloudBootComplete=true;
         render();
       };
       const authAction = async form => {
@@ -995,9 +1002,7 @@
             <div class="dashboard-stack">
               <section class="card">${panelTitle('News & notices','Updates shared with the class')}
                 ${(data.notices||[]).map(n=>`<div class="notice" style="margin-bottom:9px"><span class="stat-icon">${icon('bolt',15)}</span><div><strong>${escapeHTML(n.title)}</strong><p style="margin:5px 0 0;white-space:pre-wrap">${escapeHTML(n.body)}</p></div></div>`).join('')||'<div class="empty-state">No class notices yet.</div>'}
-                <button class="subtle-link" data-action="show-welcome" style="margin-top:8px">Open welcome notice</button>
               </section>
-              ${portalIsAdmin?`<details class="admin-publish-tools card"><summary><span class="admin-tools-heading"><span class="stat-icon">${icon('bolt',16)}</span><span><strong>Admin publishing tools</strong><small>Create class notices, popup messages, and targets</small></span></span><span class="admin-tools-badge">PRIVATE</span></summary><div class="admin-tools-body"><section class="admin-tool"><h3>Class notice</h3><p>Post an update in the shared News & notices card.</p><form class="settings-form" data-form="notice"><div class="field"><label>Notice title</label><input name="title" required maxlength="100" placeholder="Notice title"></div><div class="field"><label>Message</label><textarea name="body" required minlength="3" maxlength="1000" rows="3" placeholder="Write a class update"></textarea></div><button class="btn" type="submit">Publish notice</button></form></section><section class="admin-tool"><h3>Popup notice</h3><p>A new popup appears for visitors. They can close it.</p><form class="settings-form" data-form="popup-notice"><div class="field"><label>Popup title</label><input name="title" required maxlength="100" value="${escapeHTML(data.popupNotice?.title||'')}" placeholder="e.g. Welcome to the class portal"></div><div class="field"><label>Popup message</label><textarea name="body" required minlength="3" maxlength="1000" rows="3" placeholder="Write the message for your classmates">${escapeHTML(data.popupNotice?.body||'')}</textarea></div><div class="row wrap"><button class="btn" type="submit">Publish popup</button>${data.popupNotice?'<button class="btn ghost" type="button" data-action="clear-popup-notice">Remove popup</button>':''}</div></form></section><section class="admin-tool wide"><h3>Class target</h3><p>Add a goal or reminder for the whole class.</p><form class="inline-form" data-form="target"><input name="title" required maxlength="120" placeholder="Target or goal"><input name="details" maxlength="300" placeholder="Short details (optional)"><input name="due" maxlength="40" placeholder="Date or timeframe"><button class="btn" type="submit">Add target</button></form></section></div></details>`:''}
               <section class="card">${panelTitle('Class targets','Goals and reminders for everyone')}
                 ${(data.targets||[]).map(t=>`<div class="event-row"><div class="event-copy"><strong>${escapeHTML(t.title)}</strong>${t.details?`<small>${escapeHTML(t.details)}</small>`:''}</div>${t.due?`<span class="pill">${escapeHTML(t.due)}</span>`:''}</div>`).join('')||'<div class="empty-state">No class targets posted yet.</div>'}
               </section>
@@ -1083,7 +1088,8 @@
       }
       function renderCommunity(){
         const queue=portalIsAdmin?`<section class="card">${panelTitle('Admin review queue',`${portalSubmissions.length} waiting for review`)}${portalSubmissions.length?portalSubmissions.map(item=>{const p=item.payload||{},label=item.kind==='assignment'?'Assignment suggestion':item.kind==='resource'?'Library suggestion':'Feedback';return `<article class="card" style="background:var(--panel-2);box-shadow:none;margin:10px 0"><div class="row space-between wrap"><div><span class="pill accent">${label}</span><strong style="display:block;margin-top:7px">${escapeHTML(p.title||p.message||'Submission')}</strong></div><small class="muted">${escapeHTML(new Date(item.submitted_at).toLocaleString())}</small></div>${p.course?`<p class="small muted">${escapeHTML(course(p.course).name)}</p>`:''}${p.due?`<p class="small">Due ${escapeHTML(dueLabel(p.due))}</p>`:''}${p.url&&/^https?:\/\//i.test(p.url)?`<p class="small"><a href="${escapeHTML(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(p.url)}</a></p>`:''}${p.details?`<p class="small">${escapeHTML(p.details)}</p>`:''}${p.message?`<p class="small" style="white-space:pre-wrap">${escapeHTML(p.message)}</p>`:''}<div class="row wrap" style="margin-top:10px"><button class="btn small-btn" data-action="approve-submission" data-id="${escapeHTML(item.id)}">${item.kind==='feedback'?'Mark reviewed':'Approve and publish'}</button><button class="btn ghost small-btn" data-action="reject-submission" data-id="${escapeHTML(item.id)}">Decline</button></div></article>`;}).join(''):'<div class="empty-state">No submissions waiting for review.</div>'}</section>`:`<section class="card">${panelTitle('Admin review','Suggestions are private until approved.')}<p class="muted small">Sign in through Settings with the approved admin account to review submissions.</p><button class="btn ghost" data-page="settings">Open admin settings</button></section>`;
-        return `<section class="card" id="feedbackForm">${panelTitle('Feedback & ideas','Have a suggestion? Send it to me and help make this class portal better.')}<form class="settings-form" data-form="feedback"><div class="field"><label>Your name (optional)</label><input name="name" maxlength="80" placeholder="Name"></div><div class="field"><label>Your message</label><textarea name="message" required minlength="5" maxlength="1200" rows="4" placeholder="Tell me what would make this more useful"></textarea></div><div class="field"><button class="btn" type="submit">Send feedback</button></div></form><p class="tiny muted">Your message goes privately to the admin review queue.</p></section><section class="card developer-note"><div class="developer-note-mark">${icon('book',19)}</div><div class="developer-note-copy"><span class="eyebrow">A NOTE FROM THE DEVELOPER</span><h3>Thanks for being here.</h3><p>I made this little space to help our class stay organized, share what we learn, and make the semester a bit easier. If you have an idea or spot something we can improve, please tell me. I’d love to hear from you.</p><div class="developer-note-actions"><a class="btn" href="#feedbackForm">Share an idea</a><a class="developer-social" href="https://www.instagram.com/krish_baral08/" target="_blank" rel="noopener noreferrer">${icon('arrow',13)} Instagram · @krish_baral08</a></div></div></section>${portalIsAdmin?queue:''}`;
+        const adminControls=portalIsAdmin?`<details class="admin-publish-tools card"><summary><span class="admin-tools-heading"><span class="stat-icon">${icon('bolt',16)}</span><span><strong>Admin content controls</strong><small>Manage notices, popup visibility, and class targets</small></span></span><span class="admin-tools-badge">ADMIN ONLY</span></summary><div class="admin-tools-body"><section class="admin-tool"><h3>Add a class notice</h3><p>Published notices appear in the public Overview.</p><form class="settings-form" data-form="notice"><div class="field"><label>Notice title</label><input name="title" required maxlength="100" placeholder="Notice title"></div><div class="field"><label>Message</label><textarea name="body" required minlength="3" maxlength="1000" rows="3" placeholder="Write a class update"></textarea></div><button class="btn" type="submit">Publish notice</button></form><div class="admin-content-list">${(data.notices||[]).map(n=>`<div class="admin-content-row"><div><strong>${escapeHTML(n.title||'Class notice')}</strong><small>${escapeHTML(n.body||'')}</small></div><button class="icon-btn" data-action="delete-notice" data-id="${escapeHTML(n.id)}" aria-label="Remove notice: ${escapeHTML(n.title||'Class notice')}">${icon('trash',13)}</button></div>`).join('')||'<p class="tiny muted">No published notices.</p>'}</div></section><section class="admin-tool"><h3>Popup notice</h3><p>Choose the message visitors see and whether it opens automatically.</p><form class="settings-form" data-form="popup-notice"><div class="field"><label>Popup title</label><input name="title" required maxlength="100" value="${escapeHTML(data.popupNotice?.title||'')}" placeholder="Popup title"></div><div class="field"><label>Popup message</label><textarea name="body" required minlength="3" maxlength="1000" rows="3" placeholder="Write the popup message">${escapeHTML(data.popupNotice?.body||'')}</textarea></div><label class="popup-visibility"><input type="checkbox" name="enabled" ${data.popupNotice?.enabled===false?'':'checked'}> Show this popup automatically</label><div class="row wrap"><button class="btn" type="submit">Save popup settings</button>${data.popupNotice?'<button class="btn ghost" type="button" data-action="clear-popup-notice">Remove popup</button>':''}</div></form></section><section class="admin-tool wide"><h3>Class targets</h3><p>Add goals and remove old ones from the public Overview.</p><form class="inline-form" data-form="target"><input name="title" required maxlength="120" placeholder="Target or goal"><input name="details" maxlength="300" placeholder="Short details (optional)"><input name="due" maxlength="40" placeholder="Date or timeframe"><button class="btn" type="submit">Add target</button></form><div class="admin-content-list">${(data.targets||[]).map(t=>`<div class="admin-content-row"><div><strong>${escapeHTML(t.title||'Class target')}</strong><small>${escapeHTML([t.details,t.due].filter(Boolean).join(' · '))}</small></div><button class="icon-btn" data-action="delete-target" data-id="${escapeHTML(t.id)}" aria-label="Remove target: ${escapeHTML(t.title||'Class target')}">${icon('trash',13)}</button></div>`).join('')||'<p class="tiny muted">No class targets yet.</p>'}</div></section></div></details>`:'';
+        return `${adminControls}<section class="card" id="feedbackForm">${panelTitle('Feedback & ideas','Have a suggestion? Send it to me and help make this class portal better.')}<form class="settings-form" data-form="feedback"><div class="field"><label>Your name (optional)</label><input name="name" maxlength="80" placeholder="Name"></div><div class="field"><label>Your message</label><textarea name="message" required minlength="5" maxlength="1200" rows="4" placeholder="Tell me what would make this more useful"></textarea></div><div class="field"><button class="btn" type="submit">Send feedback</button></div></form><p class="tiny muted">Your message goes privately to the admin review queue.</p></section><section class="card developer-note"><div class="developer-note-mark">${icon('book',19)}</div><div class="developer-note-copy"><span class="eyebrow">A NOTE FROM THE DEVELOPER</span><h3>Thanks for being here.</h3><p>I made this little space to help our class stay organized, share what we learn, and make the semester a bit easier. If you have an idea or spot something we can improve, please tell me. I’d love to hear from you.</p><div class="developer-note-actions"><a class="btn" href="#feedbackForm">Share an idea</a><a class="developer-social" href="https://www.instagram.com/krish_baral08/" target="_blank" rel="noopener noreferrer">${icon('arrow',13)} Instagram · @krish_baral08</a></div></div></section>${queue}`;
       }
       function renderSettings(){
         const themes=[['black','AMOLED Black','Deep black ? lime'],['graphite','Graphite','Charcoal ? violet'],['forest','Forest','Deep green ? sage'],['midnight','Midnight Blue','Navy ? sky'],['light','Light','Soft neutral ? green']];
@@ -1104,10 +1110,9 @@
         if(!$('#welcomeNotice').open)$('#welcomeNotice').showModal();
       }
       function maybeShowPopupNotice(){
+        if(!cloudBootComplete)return;
         const notice=data.popupNotice;
-        if(notice?.id){
-          if(localStorage.getItem('studentDeskDismissedPopupNoticeV1')!==notice.id)showWelcomeNotice();
-        }else if(!localStorage.getItem('studentDeskWelcomeDismissedV1'))showWelcomeNotice();
+        if(notice?.id&&notice.enabled!==false&&localStorage.getItem('studentDeskDismissedPopupNoticeV1')!==notice.id)showWelcomeNotice();
       }
       function go(page){ if(!pageInfo.some(p=>p[0]===page)) return; activePage=page; render(); window.scrollTo({top:0,behavior:'smooth'}); }
       function setTheme(theme){ if(!themeNames[theme])return; data.theme=theme; save(); render(); }
@@ -1170,8 +1175,9 @@
         const action=e.target.closest('[data-action]'); if(!action)return;
         const {action:act}=action.dataset;
         if(act==='open-search')openSearch();
-        else if(act==='show-welcome')showWelcomeNotice();
-        else if(act==='clear-popup-notice'&&portalIsAdmin){data.popupNotice=null;publishPublicContent().then(ok=>{if(ok){save();render();notify('Popup notice removed.');}});}
+        else if(act==='clear-popup-notice'&&portalIsAdmin){data.popupNotice=null;if($('#welcomeNotice').open)$('#welcomeNotice').close();publishPublicContent().then(ok=>{if(ok){save();render();notify('Popup notice removed.');}});}
+        else if(act==='delete-notice'&&portalIsAdmin){const notice=data.notices.find(n=>n.id===action.dataset.id);if(notice&&confirm(`Remove the class notice “${notice.title}”?`)){data.notices=data.notices.filter(n=>n.id!==action.dataset.id);publishPublicContent().then(ok=>{if(ok){save();render();notify('Class notice removed.');}});}}
+        else if(act==='delete-target'&&portalIsAdmin){const target=data.targets.find(t=>t.id===action.dataset.id);if(target&&confirm(`Remove the class target “${target.title}”?`)){data.targets=data.targets.filter(t=>t.id!==action.dataset.id);publishPublicContent().then(ok=>{if(ok){save();render();notify('Class target removed.');}});}}
         else if(act==='approve-submission'&&portalIsAdmin)moderatePortalSubmission(action.dataset.id,true);
         else if(act==='reject-submission'&&portalIsAdmin)moderatePortalSubmission(action.dataset.id,false);
         else if(act==='go-focus')go('focus');
@@ -1252,8 +1258,8 @@
           if(!portalIsAdmin){notify('Only the site admin can publish a popup notice.');return;}
           const title=String(f.get('title')||'').trim(),body=String(f.get('body')||'').trim();
           if(title.length<2||body.length<3){notify('Add a title and message for the popup.');return;}
-          data.popupNotice={id:uid(),title:title.slice(0,100),body:body.slice(0,1000),createdAt:new Date().toISOString()};
-          if(await publishPublicContent()){save();render();notify('Popup notice published for visitors.');}
+          data.popupNotice={id:uid(),title:title.slice(0,100),body:body.slice(0,1000),enabled:f.get('enabled')==='on',createdAt:new Date().toISOString()};
+          if(await publishPublicContent()){save();render();notify(data.popupNotice.enabled?'Popup notice published for visitors.':'Popup notice saved and hidden.');}
         }
         else if(type==='auth'){await authAction(form);return;}
         else if(type==='profile'){data.profile.name=String(f.get('name')||'Student').trim()||'Student';data.profile.program=String(f.get('program')||'').trim();data.weeklyGoal=Math.max(1,Math.min(100,Number(f.get('goal'))||20));save();render();notify('Preferences saved.');}
@@ -1265,7 +1271,7 @@
       $('#searchDialog').addEventListener('click',e=>{if(e.target===$('#searchDialog'))$('#searchDialog').close();});
       $('#searchDialog').addEventListener('close',()=>$('#searchInput').blur());
       $('#welcomeNotice').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('[data-close-welcome]'))e.currentTarget.close();});
-      $('#welcomeNotice').addEventListener('close',()=>{if(data.popupNotice?.id)localStorage.setItem('studentDeskDismissedPopupNoticeV1',data.popupNotice.id);else localStorage.setItem('studentDeskWelcomeDismissedV1','1');});
+      $('#welcomeNotice').addEventListener('close',()=>{if(data.popupNotice?.id)localStorage.setItem('studentDeskDismissedPopupNoticeV1',data.popupNotice.id);});
       setInterval(()=>{
         if(focus.running){const left=timerRemaining();if(left<=0)finishFocus();else updateFocusDisplay();}
       },500);
