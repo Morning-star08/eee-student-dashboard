@@ -1,43 +1,28 @@
-# EEE dashboard: Vercel hosting and Supabase sync
+# Public class portal setup
 
-The dashboard is configured for Vercel static hosting. Supabase stores each signed-in user's dashboard in a private row; Row Level Security limits access to that user's row. The same account on your phone and computer loads the same data, with live updates while both are online.
+The site is a public class information portal. Friends do not need accounts. They can suggest assignments and library links, or send feedback. Suggestions remain private until the site admin approves them.
 
-## 1. Create the Supabase database
+## Configure Supabase
 
-1. Create a Supabase project.
-2. In the Supabase SQL Editor, open and run [`supabase/schema.sql`](supabase/schema.sql). This creates the private dashboard table and enables live updates.
-3. In Supabase project settings, copy the Project URL and the **publishable** key (or legacy anon key). Never use a `service_role` or secret key in this website.
+1. Create a Supabase project and run [`supabase/schema.sql`](supabase/schema.sql) in its SQL Editor.
+2. In Supabase Authentication, create the one admin user for this site. Do not add sign-up controls to the public site.
+3. Copy that user's UUID from Authentication > Users. In the SQL Editor, run:
 
-## 2. Deploy with Vercel
+   ```sql
+   insert into public.class_portal_admins (user_id)
+   values ('PASTE-ADMIN-USER-UUID-HERE');
+   ```
 
-1. Put this project in a GitHub repository. `.gitignore` and `.vercelignore` exclude the `tmp` folder, generated build files, and the 153 MB Physics PDF that exceeds Vercel Hobby's 100 MB source upload limit.
-2. In Vercel, choose **Add New → Project**, import that repository, and deploy. The included `vercel.json` runs the static build and publishes the site at the root URL.
-3. In the Vercel project, open **Settings → Environment Variables** and add:
-   - `SUPABASE_URL` — your Supabase Project URL
-   - `SUPABASE_ANON_KEY` — your Supabase publishable/anon key
-4. Redeploy so the build can connect the site to Supabase.
-5. In Supabase **Authentication → URL Configuration**, set the Site URL to your Vercel URL and add that URL to the allowed redirect URLs.
+4. Copy the project URL and publishable/anon key. Do not use a service-role or secret key in the site.
 
-After the first deployment, Vercel gives you a stable `https://…vercel.app` address. When Vercel is connected to GitHub, each push to the production branch publishes the latest project changes.
+## Build and publish
 
-## Publish later code changes
+Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` as build environment variables in your hosting service. The included `build.mjs` writes them into `dist/supabase-config.js`. Build with `npm run build`, then deploy the generated `dist` folder. The repository includes Vercel settings for this build.
 
-Save your edits, then commit and push them from the project folder:
+For this repository, GitHub Pages publishes at `https://morning-star08.github.io/eee-student-dashboard/`. The included Actions workflow builds `dist` with the repository's `SUPABASE_URL` and `SUPABASE_ANON_KEY` secrets, then deploys it. Never commit the key values. The build handles the repository subpath so the app, library files, and service worker work on Pages.
 
-```powershell
-git add -A
-git commit -m "Describe the change"
-git push
-```
+## Admin workflow
 
-Each push to `main` triggers a new Vercel production deployment after GitHub access is connected.
+Open **Settings** on the site and sign in with the allowlisted admin account. On **Overview**, publish class notices and targets. Open **Feedback & Support** to review pending assignment, library, and feedback submissions. Approving an assignment or resource publishes it to everyone. Feedback stays private and can be marked reviewed or declined. The admin can upload the payment QR image there. The Instagram profile link appears below the QR.
 
-## 3. Sign in on both devices
-
-Open the Vercel URL, choose **Data**, and create an account. Use that same email and password on your phone. On first sign-in, an empty cloud account receives the current browser's dashboard data; if the account already has saved data, it replaces this browser's local copy. Export a backup first if you have local data you need to preserve. If Supabase email confirmation is enabled, confirm the email before signing in.
-
-The 153 MB Physics PDF remains on your computer and is marked as too large in the hosted course library. The other linked course PDFs and documents are included. Supabase/Vercel credentials are not present in this workspace, so the deployment can't become live until you create those projects and add the two environment variables.
-
-## Temporary link
-
-For local sharing while the computer is on, run `.\start-public.ps1` in PowerShell and open the printed `https://…loca.lt` URL on your phone. Leave the window open; the link changes after restart. This is a temporary option, not the Vercel production URL.
+The public timetable and course list are available without sign-in. Supabase is required for submissions and moderation. Without the project configuration, visitors can browse the starter content but submissions cannot be stored.

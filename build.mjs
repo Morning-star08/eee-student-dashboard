@@ -1,16 +1,35 @@
-import { copyFile, mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const output = path.join(root, 'dist');
+const [repoOwner = '', repoName = ''] = (process.env.GITHUB_REPOSITORY || '').split('/');
+const basePath = repoName && repoName.toLowerCase() !== `${repoOwner}.github.io`.toLowerCase() ? `/${repoName}/` : '/';
 await rm(output, { recursive: true, force: true });
 await mkdir(output, { recursive: true });
-for (const file of ['index.html', 'manifest.webmanifest', 'sw.js', 'icon.svg']) {
-  await copyFile(path.join(root, file), path.join(output, file));
-}
+let html = await readFile(path.join(root, 'index.html'), 'utf8');
+html = html.replace('<script src="/supabase-config.js"></script>', '<script src="supabase-config.js"></script>');
+await writeFile(path.join(output, 'index.html'), html, 'utf8');
+const manifest = JSON.parse(await readFile(path.join(root, 'manifest.webmanifest'), 'utf8'));
+manifest.id = basePath;
+manifest.start_url = basePath;
+manifest.scope = basePath;
+for (const icon of manifest.icons || []) icon.src = `${basePath}${icon.src.replace(/^\/+/, '')}`;
+await writeFile(path.join(output, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+await copyFile(path.join(root, 'sw.js'), path.join(output, 'sw.js'));
+await copyFile(path.join(root, 'icon.svg'), path.join(output, 'icon.svg'));
+await writeFile(path.join(output, '.nojekyll'), '', 'utf8');
 
-const config = { url: process.env.SUPABASE_URL || '', anonKey: process.env.SUPABASE_ANON_KEY || '' };
+const localEnv = Object.fromEntries((await readFile(path.join(root, '.env.local'), 'utf8').catch(() => '')).split(/\r?\n/).map(line => {
+  const match = line.match(/^\s*(SUPABASE_URL|SUPABASE_ANON_KEY)\s*=\s*(.*?)\s*$/);
+  return match ? [match[1], match[2].replace(/^['"]|['"]$/g, '')] : [];
+}));
+const config = {
+  url: process.env.SUPABASE_URL || localEnv.SUPABASE_URL || '',
+  anonKey: process.env.SUPABASE_ANON_KEY || localEnv.SUPABASE_ANON_KEY || '',
+  basePath,
+};
 const hostedFiles = [];
 const maxAssetBytes = 25 * 1024 * 1024;
 
@@ -36,7 +55,7 @@ for (const folder of ['PDFs', 'assigments']) {
 }
 await writeFile(
   path.join(output, 'supabase-config.js'),
-  `window.EEE_SUPABASE_CONFIG = ${JSON.stringify(config)};\nwindow.EEE_HOSTED_FILES = ${JSON.stringify(hostedFiles)};\n`,
+  `window.EEE_SUPABASE_CONFIG = ${JSON.stringify({ url: config.url, anonKey: config.anonKey })};\nwindow.EEE_BASE_PATH = ${JSON.stringify(basePath)};\nwindow.EEE_HOSTED_FILES = ${JSON.stringify(hostedFiles)};\n`,
   'utf8',
 );
 console.log('Built the EEE site in dist (temporary files excluded).');

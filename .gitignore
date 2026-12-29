@@ -9,4 +9,5 @@ tmp/
 PDFs/Applied Physics/Physics.pdf
 
 .vercel
+supabase/.temp/
 .env*
