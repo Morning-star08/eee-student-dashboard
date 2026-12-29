@@ -702,6 +702,15 @@
           {id:uid(),title:'Programming Chapters 7-8',course:'cmp',url:'/PDFs/Programing/Ch-7,8.pdf',favorite:false},
           {id:uid(),title:'Programming solved problems',course:'cmp',url:'/PDFs/Programing/SolvedProblems.pdf',favorite:false},
           {id:uid(),title:'Programming exam solutions',course:'cmp',url:'/PDFs/Programing/C exam solutions-PU TECH CLUB (1).pdf',favorite:false},
+          {id:uid(),title:'Programming: Chapter 1',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Chapter-1.pdf')}`,favorite:false},
+          {id:uid(),title:'Programming: Chapter 2',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Chapter-2 (1).pdf')}`,favorite:false},
+          {id:uid(),title:'Programming: Chapter 3',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Chapter-3 (3).pdf')}`,favorite:false},
+          {id:uid(),title:'Programming: Chapter 3, Part 2',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Chapter-3%20part2 (2).pdf')}`,favorite:false},
+          {id:uid(),title:'Programming: Code Part',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Code%20part (2).pdf')}`,favorite:false},
+          {id:uid(),title:'Programming: Functions',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Function.pdf')}`,favorite:false},
+          {id:uid(),title:'Programming: Arrays',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Array (1).pdf')}`,favorite:false},
+          {id:uid(),title:'Programming: Strings',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Strings (1).pdf')}`,favorite:false},
+          {id:uid(),title:'Programming: Structures and Unions',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Structure%20and%20Union (2).pdf')}`,favorite:false},
           {id:uid(),title:'Electrical Installation Chapter 1',course:'ele',url:'/PDFs/Electrical_installation/Chapter 1.pdf',favorite:false},
           {id:uid(),title:'Electrical Installation Chapter 2',course:'ele',url:'/PDFs/Electrical_installation/Chapter 2.pdf',favorite:false},
           {id:uid(),title:'Electrical Installation Chapter 3',course:'ele',url:'/PDFs/Electrical_installation/Chapter_3_New.pdf',favorite:false},
@@ -766,7 +775,10 @@
         if(Array.isArray(content.notices))data.notices=content.notices;
         data.popupNotice=content.popupNotice&&typeof content.popupNotice==='object'?content.popupNotice:null;
         if(Array.isArray(content.targets))data.targets=content.targets;
-        if(Array.isArray(content.resources))data.resources=content.resources;
+        if(Array.isArray(content.resources)){
+          const builtInResources=baseData().resources;
+          data.resources=[...content.resources,...builtInResources.filter(r=>!content.resources.some(published=>published.url===r.url))];
+        }
         if(typeof content.coffeeQr==='string')data.coffeeQr=content.coffeeQr;
       };
       const loadPublicContent = async () => {
@@ -1120,6 +1132,8 @@
         if(act==='open-search')openSearch();
         else if(act==='show-welcome')showWelcomeNotice();
         else if(act==='clear-popup-notice'&&portalIsAdmin){data.popupNotice=null;publishPublicContent().then(ok=>{if(ok){save();render();notify('Popup notice removed.');}});}
+        else if(act==='approve-submission'&&portalIsAdmin)moderatePortalSubmission(action.dataset.id,true);
+        else if(act==='reject-submission'&&portalIsAdmin)moderatePortalSubmission(action.dataset.id,false);
         else if(act==='go-focus')go('focus');
         else if(act==='task-filter'){taskFilter=action.dataset.filter;render();}
         else if(act==='delete-task')deleteTask(action.dataset.id);
