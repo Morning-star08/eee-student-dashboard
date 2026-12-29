@@ -612,7 +612,7 @@
     <button class="welcome-close" type="button" data-close-welcome aria-label="Close welcome notice">×</button>
     <span class="eyebrow">CLASS NOTICE</span>
     <h2 id="welcomeTitle">Welcome</h2>
-    <p>Welcome to the EEE student dashboard.</p>
+    <p id="welcomeBody">Welcome to the EEE student dashboard.</p>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -755,7 +755,7 @@
         courses:data.courses.map(c=>({id:c.id,code:c.code,name:c.name,credits:c.credits,color:c.color,faculty:c.faculty,progress:0,grade:'?',attendance:0,topicsDone:0,topicsTotal:c.topicsTotal||10})),
         timetable:data.timetable.filter(x=>x.source!=='user'),
         assignments:Array.isArray(portalContent?.assignments)?portalContent.assignments:[],
-        events:Array.isArray(portalContent?.events)?portalContent.events:[],notices:Array.isArray(data.notices)?data.notices:[],targets:Array.isArray(data.targets)?data.targets:[],resources:data.resources.map(r=>({id:r.id,title:r.title,course:r.course,url:r.url,favorite:false})),coffeeQr:data.coffeeQr||''
+        events:Array.isArray(portalContent?.events)?portalContent.events:[],notices:Array.isArray(data.notices)?data.notices:[],popupNotice:data.popupNotice||null,targets:Array.isArray(data.targets)?data.targets:[],resources:data.resources.map(r=>({id:r.id,title:r.title,course:r.course,url:r.url,favorite:false})),coffeeQr:data.coffeeQr||''
       });
       const applyPublicContent = content => {
         if(!content)return;
@@ -764,6 +764,7 @@
         if(Array.isArray(content.assignments))data.tasks=content.assignments.map(t=>({...t,done:false}));
         if(Array.isArray(content.events))data.calendarEvents=content.events;
         if(Array.isArray(content.notices))data.notices=content.notices;
+        data.popupNotice=content.popupNotice&&typeof content.popupNotice==='object'?content.popupNotice:null;
         if(Array.isArray(content.targets))data.targets=content.targets;
         if(Array.isArray(content.resources))data.resources=content.resources;
         if(typeof content.coffeeQr==='string')data.coffeeQr=content.coffeeQr;
@@ -946,6 +947,7 @@
               <section class="card">${panelTitle('News & notices','Updates shared with the class')}
                 ${(data.notices||[]).map(n=>`<div class="notice" style="margin-bottom:9px"><span class="stat-icon">${icon('bolt',15)}</span><div><strong>${escapeHTML(n.title)}</strong><p style="margin:5px 0 0;white-space:pre-wrap">${escapeHTML(n.body)}</p></div></div>`).join('')||'<div class="empty-state">No class notices yet.</div>'}
                 ${portalIsAdmin?`<form class="settings-form" data-form="notice" style="margin-top:12px"><div class="field"><input name="title" required maxlength="100" placeholder="Notice title"></div><div class="field"><textarea name="body" required minlength="3" maxlength="1000" rows="3" placeholder="Write a class update"></textarea></div><div class="field"><button class="btn" type="submit">Publish notice</button></div></form>`:''}
+                ${portalIsAdmin?`<section class="card" style="margin-top:14px;background:var(--panel-2);box-shadow:none"><span class="eyebrow">ADMIN POPUP</span><h3 style="margin:6px 0">Popup notice</h3><p class="tiny muted">A new popup appears for visitors the next time they open the site. They can close it.</p><form class="settings-form" data-form="popup-notice"><div class="field"><label>Popup title</label><input name="title" required maxlength="100" value="${escapeHTML(data.popupNotice?.title||'')}" placeholder="e.g. Welcome to the class portal"></div><div class="field"><label>Popup message</label><textarea name="body" required minlength="3" maxlength="1000" rows="3" placeholder="Write the message for your classmates">${escapeHTML(data.popupNotice?.body||'')}</textarea></div><div class="row wrap"><button class="btn" type="submit">Publish popup</button>${data.popupNotice?'<button class="btn ghost" type="button" data-action="clear-popup-notice">Remove popup</button>':''}</div></form></section>`:''}
                 <button class="subtle-link" data-action="show-welcome" style="margin-top:8px">Open welcome notice</button>
               </section>
               <section class="card">${panelTitle('Class targets','Goals and reminders for everyone')}
@@ -1040,7 +1042,20 @@
         renderSidebar(); renderHeader();
         const pages={overview:renderOverview,timetable:renderTimetable,assignments:renderAssignments,calendar:renderCalendar,focus:renderFocus,courses:renderCourses,library:renderLibrary,community:renderCommunity,settings:renderSettings};
         $('#pageContent').innerHTML=(pages[activePage]||renderOverview)();
+        maybeShowPopupNotice();
         if(activePage==='focus') updateFocusDisplay();
+      }
+      function showWelcomeNotice(){
+        const notice=data.popupNotice;
+        $('#welcomeTitle').textContent=notice?.title||'Welcome';
+        $('#welcomeBody').textContent=notice?.body||'Welcome to the EEE student dashboard.';
+        if(!$('#welcomeNotice').open)$('#welcomeNotice').showModal();
+      }
+      function maybeShowPopupNotice(){
+        const notice=data.popupNotice;
+        if(notice?.id){
+          if(localStorage.getItem('studentDeskDismissedPopupNoticeV1')!==notice.id)showWelcomeNotice();
+        }else if(!localStorage.getItem('studentDeskWelcomeDismissedV1'))showWelcomeNotice();
       }
       function go(page){ if(!pageInfo.some(p=>p[0]===page)) return; activePage=page; render(); window.scrollTo({top:0,behavior:'smooth'}); }
       function setTheme(theme){ if(!themeNames[theme])return; data.theme=theme; save(); render(); }
@@ -1103,6 +1118,8 @@
         const action=e.target.closest('[data-action]'); if(!action)return;
         const {action:act}=action.dataset;
         if(act==='open-search')openSearch();
+        else if(act==='show-welcome')showWelcomeNotice();
+        else if(act==='clear-popup-notice'&&portalIsAdmin){data.popupNotice=null;publishPublicContent().then(ok=>{if(ok){save();render();notify('Popup notice removed.');}});}
         else if(act==='go-focus')go('focus');
         else if(act==='task-filter'){taskFilter=action.dataset.filter;render();}
         else if(act==='delete-task')deleteTask(action.dataset.id);
@@ -1178,6 +1195,13 @@
           else data.targets=[...data.targets,{id:uid(),title,details:String(f.get('details')||'').trim().slice(0,300),due:String(f.get('due')||'').trim().slice(0,40)}].slice(-30);
           if(await publishPublicContent()){save();render();notify(type==='notice'?'Notice published.':'Target published.');}
         }
+        else if(type==='popup-notice'){
+          if(!portalIsAdmin){notify('Only the site admin can publish a popup notice.');return;}
+          const title=String(f.get('title')||'').trim(),body=String(f.get('body')||'').trim();
+          if(title.length<2||body.length<3){notify('Add a title and message for the popup.');return;}
+          data.popupNotice={id:uid(),title:title.slice(0,100),body:body.slice(0,1000),createdAt:new Date().toISOString()};
+          if(await publishPublicContent()){save();render();notify('Popup notice published for visitors.');}
+        }
         else if(type==='auth'){await authAction(form);return;}
         else if(type==='profile'){data.profile.name=String(f.get('name')||'Student').trim()||'Student';data.profile.program=String(f.get('program')||'').trim();data.weeklyGoal=Math.max(1,Math.min(100,Number(f.get('goal'))||20));save();render();notify('Preferences saved.');}
       });
@@ -1188,13 +1212,13 @@
       $('#searchDialog').addEventListener('click',e=>{if(e.target===$('#searchDialog'))$('#searchDialog').close();});
       $('#searchDialog').addEventListener('close',()=>$('#searchInput').blur());
       $('#welcomeNotice').addEventListener('click',e=>{if(e.target===e.currentTarget||e.target.closest('[data-close-welcome]'))e.currentTarget.close();});
-      $('#welcomeNotice').addEventListener('close',()=>localStorage.setItem('studentDeskWelcomeDismissedV1','1'));
+      $('#welcomeNotice').addEventListener('close',()=>{if(data.popupNotice?.id)localStorage.setItem('studentDeskDismissedPopupNoticeV1',data.popupNotice.id);else localStorage.setItem('studentDeskWelcomeDismissedV1','1');});
       setInterval(()=>{
         if(focus.running){const left=timerRemaining();if(left<=0)finishFocus();else updateFocusDisplay();}
       },500);
       render(); save();
       connectCloud();
-      if(!localStorage.getItem('studentDeskWelcomeDismissedV1'))$('#welcomeNotice').showModal();
+      maybeShowPopupNotice();
     })();
   </script>
 </body>
