@@ -31,7 +31,7 @@ const config = {
   basePath,
 };
 const hostedFiles = [];
-const maxAssetBytes = 25 * 1024 * 1024;
+const maxAssetBytes = 95 * 1024 * 1024;
 
 async function copyCourseFiles(source, destination) {
   await mkdir(destination, { recursive: true });

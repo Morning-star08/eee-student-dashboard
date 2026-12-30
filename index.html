@@ -737,7 +737,18 @@
           {id:uid(),title:'Calculus I assignments',course:'cal',url:'/assigments/maths.pdf',favorite:false},
           {id:uid(),title:'Basic Electrical Circuits assignments',course:'cir',url:'/assigments/electrcal_cricuts.pdf',favorite:false},
           {id:uid(),title:'Basic Electrical Circuits syllabus',course:'cir',url:'/PDFs/Basic_electical_cricuits/BE Sem I - syllabus of bachelor of electrical engineering in pokhara university_.pdf',favorite:false},
+          {id:uid(),title:'AC Circuit Basics',course:'cir',url:'/PDFs/Basic_electical_cricuits/AC Circuit Basics.pdf',favorite:false},
+          {id:uid(),title:'Basic Electrical Circuits Lecture Notes',course:'cir',url:'/PDFs/Basic_electical_cricuits/Basic Electrical Circuits Lecture Notes.pdf',favorite:false},
+          {id:uid(),title:'Basic Electrical Circuits Manual',course:'cir',url:'/PDFs/Basic_electical_cricuits/Basic Electrical Circuits Manual.pdf',favorite:false},
+          {id:uid(),title:'Basic Electrical Circuits Past Papers',course:'cir',url:'/PDFs/Basic_electical_cricuits/Basic Electrical Circuits Past Papers.pdf',favorite:false},
           {id:uid(),title:'Electrical Engineering curriculum',course:'cir',url:'/PDFs/PU_BE_Electrical_Electronics_Curriculum_2022.pdf',favorite:false},
+          {id:uid(),title:'Electrical and Electronics Syllabus 2022',course:'all',url:'/PDFs/Electrical and Electronics Syllabus 2022.pdf',favorite:false},
+          {id:uid(),title:'BE IT Notes 2079',course:'all',url:'/PDFs/General Resources/BE IT Notes 2079.pdf',favorite:false},
+          {id:uid(),title:'First Semester BE Past Questions',course:'all',url:'/PDFs/General Resources/First Semester BE Past Questions.pdf',favorite:false},
+          {id:uid(),title:'Pokhara University Model Questions - First Semester',course:'all',url:'/PDFs/General Resources/Pokhara University Model Questions - First Semester.pdf',favorite:false},
+          {id:uid(),title:'First Semester Drawing Tutorial Solutions',course:'drw',url:'/PDFs/Engineering Drawing/First Semester Drawing Tutorial Solutions.pdf',favorite:false},
+          {id:uid(),title:'Calculus I Model Questions 2023',course:'cal',url:'/PDFs/Calculus I/Calculus I Model Questions 2023.pdf',favorite:false},
+          {id:uid(),title:'Calculus I Solutions',course:'cal',url:'/PDFs/Calculus I/Calculus I Solutions.pdf',favorite:false},
           {id:uid(),title:'Programming Chapters 1-2',course:'cmp',url:'/PDFs/Programing/Ch-1,2.pdf',favorite:false},
           {id:uid(),title:'Programming Chapters 7-8',course:'cmp',url:'/PDFs/Programing/Ch-7,8.pdf',favorite:false},
           {id:uid(),title:'Programming solved problems',course:'cmp',url:'/PDFs/Programing/SolvedProblems.pdf',favorite:false},
@@ -751,9 +762,16 @@
           {id:uid(),title:'Programming: Arrays',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Array (1).pdf')}`,favorite:false},
           {id:uid(),title:'Programming: Strings',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Strings (1).pdf')}`,favorite:false},
           {id:uid(),title:'Programming: Structures and Unions',course:'cmp',url:`/PDFs/Programing/${encodeURIComponent('Structure%20and%20Union (2).pdf')}`,favorite:false},
+          {id:uid(),title:'Applied Physics Course Notes',course:'phy',url:'/PDFs/Applied Physics/Applied Physics Course Notes.pdf',favorite:false},
+          {id:uid(),title:'Applied Physics Notes',course:'phy',url:'/PDFs/Applied Physics/Applied Physics Notes.pdf',favorite:false},
+          {id:uid(),title:'Engineering Physics First Semester',course:'phy',url:'/PDFs/Applied Physics/Engineering Physics First Semester.pdf',favorite:false},
+          {id:uid(),title:'Physics Notes Pokhara University',course:'phy',url:'/PDFs/Applied Physics/Physics Notes Pokhara University.pdf',favorite:false},
           {id:uid(),title:'Electrical Installation Chapter 1',course:'ele',url:'/PDFs/Electrical_installation/Chapter 1.pdf',favorite:false},
           {id:uid(),title:'Electrical Installation Chapter 2',course:'ele',url:'/PDFs/Electrical_installation/Chapter 2.pdf',favorite:false},
           {id:uid(),title:'Electrical Installation Chapter 3',course:'ele',url:'/PDFs/Electrical_installation/Chapter_3_New.pdf',favorite:false},
+          {id:uid(),title:'Electrical Installation Notes',course:'ele',url:'/PDFs/Electrical_installation/Electrical Installation Notes.pdf',favorite:false},
+          {id:uid(),title:'Electrical Installation Notes 3-1',course:'ele',url:'/PDFs/Electrical_installation/Electrical Installation Notes 3-1.pdf',favorite:false},
+          {id:uid(),title:'Electrical Safety Notes',course:'ele',url:'/PDFs/Electrical_installation/Electrical Safety Notes.pdf',favorite:false},
           {id:uid(),title:'Electrical Installation lab reports',course:'ele',url:'/PDFs/Electrical_installation/rewritten_electrical_lab_reports.docx',favorite:false},
           {id:uid(),title:'Physics textbook',course:'phy',url:'/PDFs/Applied Physics/applied physics book (1).pdf',favorite:false}
         ],logs:[],coffeeQr:'',books:[
@@ -1076,10 +1094,10 @@
       function renderLibrary(){
         const list=data.resources;
         const resourceRow=r=>{const url=portalAssetHref(r.url);return `<div class="resource-row" data-resource-name="${escapeHTML(r.title.toLowerCase())}"><div class="file-icon">${icon('file',16)}</div><div class="resource-copy"><a href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(r.title)}</a><small>${escapeHTML(new URL(url,location.href).hostname)}</small></div>${portalIsAdmin?`<button class="icon-btn" data-action="delete-resource" data-id="${escapeHTML(r.id)}" aria-label="Delete resource">${icon('trash',13)}</button>`:''}</div>`;};
-        const isAssignmentOrQuestion=r=>/(assign|question|problem|exercise|exam|test|quiz|lab report|worksheet|past paper|solved)/i.test(r.title);
+        const isAssignmentOrQuestion=r=>/(assign|question|problem|exercise|exam|test|quiz|lab report|worksheet|past paper|solved|solution)/i.test(r.title);
         const groupsFor=items=>{
-          const grouped=data.courses.map(c=>{const courseItems=items.filter(r=>r.course===c.id);return courseItems.length?`<section class="card" style="margin:0;background:var(--panel-2);box-shadow:none"><div class="row space-between" style="margin-bottom:7px"><div><span class="course-tag"><i class="course-dot" style="--dot:${escapeHTML(c.color)}"></i>${escapeHTML(c.code)}</span><h3 style="margin:7px 0 0;font-size:12px">${escapeHTML(c.name)}</h3></div><span class="pill">${courseItems.length}</span></div>${courseItems.map(resourceRow).join('')}</section>`:'';}).join('');
-          const ungrouped=items.filter(r=>!data.courses.some(c=>c.id===r.course));
+          const grouped=data.courses.map(c=>{const courseItems=items.filter(r=>r.course===c.id).sort((a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base'}));return courseItems.length?`<section class="card" style="margin:0;background:var(--panel-2);box-shadow:none"><div class="row space-between" style="margin-bottom:7px"><div><span class="course-tag"><i class="course-dot" style="--dot:${escapeHTML(c.color)}"></i>${escapeHTML(c.code)}</span><h3 style="margin:7px 0 0;font-size:12px">${escapeHTML(c.name)}</h3></div><span class="pill">${courseItems.length}</span></div>${courseItems.map(resourceRow).join('')}</section>`:'';}).join('');
+          const ungrouped=items.filter(r=>!data.courses.some(c=>c.id===r.course)).sort((a,b)=>a.title.localeCompare(b.title,undefined,{sensitivity:'base'}));
           return `${grouped}${ungrouped.length?`<section class="card" style="margin:0;background:var(--panel-2);box-shadow:none"><h3>Other resources</h3>${ungrouped.map(resourceRow).join('')}</section>`:''}`;
         };
         const assignments=list.filter(isAssignmentOrQuestion), notesAndBooks=list.filter(r=>!isAssignmentOrQuestion(r));
