@@ -654,6 +654,16 @@
     <h2 id="welcomeTitle">Welcome</h2>
     <p id="welcomeBody">Welcome to the EEE student dashboard.</p>
   </dialog>
+  <dialog id="passwordRecoveryDialog" class="welcome-dialog" aria-labelledby="passwordRecoveryTitle">
+    <span class="eyebrow">ADMIN ACCOUNT RECOVERY</span>
+    <h2 id="passwordRecoveryTitle" style="margin-top:8px">Set a new password</h2>
+    <p style="margin-bottom:15px">Choose a new password for the class portal admin account.</p>
+    <form class="settings-form" data-form="auth-password-update">
+      <div class="field"><label for="newAdminPassword">New password</label><input id="newAdminPassword" name="password" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field"><label for="confirmAdminPassword">Confirm password</label><input id="confirmAdminPassword" name="confirmPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+      <div class="field" style="grid-column:1/-1"><button class="btn" type="submit">Save new password</button></div>
+    </form>
+  </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -887,6 +897,7 @@
         const cfg=window.EEE_SUPABASE_CONFIG;
         if(!cfg?.url||!cfg?.anonKey||!window.supabase){cloudStatus='Showing starter class content. Connect Supabase to enable public submissions and admin review.';cloudBootComplete=true;render();return;}
         cloudClient=window.supabase.createClient(cfg.url,cfg.anonKey);
+        cloudClient.auth.onAuthStateChange(event=>{if(event==='PASSWORD_RECOVERY')setTimeout(()=>{const dialog=$('#passwordRecoveryDialog');if(dialog&&!dialog.open)dialog.showModal();},0);});
         try{
           const hasPublished=await loadPublicContent();
           const {data:sessionData}=await cloudClient.auth.getSession();cloudUser=sessionData.session?.user||null;
@@ -900,6 +911,12 @@
         if(!cloudClient)await connectCloud();if(!cloudClient)return;
         const f=new FormData(form),email=String(f.get('email')||'').trim(),password=String(f.get('password')||''),action=form.dataset.auth;
         if(action==='signout'){await cloudClient.auth.signOut();cloudUser=null;portalIsAdmin=false;cloudReady=false;cloudStatus='Signed out. Public class view is still available.';render();return;}
+        if(action==='reset'){
+          const redirectTo=`${location.origin}${window.EEE_BASE_PATH||location.pathname}`;
+          const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo});
+          cloudStatus=error?`Password reset could not be sent: ${error.message}`:'Password reset email sent. Open the link in that email to set a new password.';
+          render();if(!error)notify('Password reset email sent.');return;
+        }
         const result=await cloudClient.auth.signInWithPassword({email,password});
         if(result.error){cloudStatus=result.error.message;render();return;}
         const signed=result.data.user||result.data.session?.user;
@@ -1111,7 +1128,10 @@
       }
       function renderSettings(){
         const themes=[['black','AMOLED Black','Deep black ? lime'],['graphite','Graphite','Charcoal ? violet'],['forest','Forest','Deep green ? sage'],['midnight','Midnight Blue','Navy ? sky'],['light','Light','Soft neutral ? green']];
-        return `<section class="card">${panelTitle('Appearance','Choose a theme for the entire workspace')}<div class="theme-grid">${themes.map(([id,name,desc])=>`<button class="theme-card ${data.theme===id?'selected':''}" data-action="theme" data-theme="${id}"><span class="theme-preview" style="--preview-side:${({black:'#050607',graphite:'#111319',forest:'#09120f',midnight:'#09111d',light:'#f2f5f1'})[id]};--preview-main:${({black:'#131719',graphite:'#20242e',forest:'#17251d',midnight:'#172438',light:'#ffffff'})[id]};--preview-line:${({black:'#c5ed8a',graphite:'#b9acff',forest:'#9ed8ac',midnight:'#83c8ff',light:'#39784e'})[id]}"><i></i><i></i></span><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div></section><section class="card">${panelTitle('Profile and goals','Personalize your Electrical Engineering workspace')}<form class="settings-form" data-form="profile"><div class="field"><label for="profileName">Display name</label><input id="profileName" name="name" value="${escapeHTML(data.profile.name)}" required></div><div class="field"><label for="profileProgram">Program / semester</label><input id="profileProgram" name="program" value="${escapeHTML(data.profile.program)}"></div><div class="field"><label for="weeklyGoal">Weekly study goal (hours)</label><input id="weeklyGoal" name="goal" type="number" min="1" max="100" value="${data.weeklyGoal}"></div><div class="field" style="align-content:end"><button class="btn" type="submit">Save preferences</button></div></form></section><section class="card">${panelTitle('Admin access','Only the approved admin can publish content and review suggestions')}<p class="muted" style="margin:0 0 12px">${escapeHTML(cloudStatus)}</p>${cloudUser?`<p class="small">Signed in as ${escapeHTML(cloudUser.email||'your account')}</p><button class="btn ghost" data-auth="signout">Sign out</button>`:`<form class="settings-form" data-form="auth" data-auth="signin"><div class="field"><label>Email</label><input type="email" name="email" autocomplete="email" required></div><div class="field"><label>Password</label><input type="password" name="password" autocomplete="current-password" minlength="6" required></div><div class="field"><button class="btn" type="submit">Sign in as admin</button></div></form>`}<div class="row wrap" style="margin-top:13px"><button class="btn ghost" data-action="export-data">Export backup</button></div></section>`;
+        const appearance=`<section class="card">${panelTitle('Appearance','Choose a theme for the entire workspace')}<div class="theme-grid">${themes.map(([id,name,desc])=>`<button class="theme-card ${data.theme===id?'selected':''}" data-action="theme" data-theme="${id}"><span class="theme-preview" style="--preview-side:${({black:'#050607',graphite:'#111319',forest:'#09120f',midnight:'#09111d',light:'#f2f5f1'})[id]};--preview-main:${({black:'#131719',graphite:'#20242e',forest:'#17251d',midnight:'#172438',light:'#ffffff'})[id]};--preview-line:${({black:'#c5ed8a',graphite:'#b9acff',forest:'#9ed8ac',midnight:'#83c8ff',light:'#39784e'})[id]}"><i></i><i></i></span><strong>${name}</strong><small>${desc}</small></button>`).join('')}</div></section>`;
+        const profile=`<section class="card">${panelTitle('Profile and goals','Personalize your Electrical Engineering workspace')}<form class="settings-form" data-form="profile"><div class="field"><label for="profileName">Display name</label><input id="profileName" name="name" value="${escapeHTML(data.profile.name)}" required></div><div class="field"><label for="profileProgram">Program / semester</label><input id="profileProgram" name="program" value="${escapeHTML(data.profile.program)}"></div><div class="field"><label for="weeklyGoal">Weekly study goal (hours)</label><input id="weeklyGoal" name="goal" type="number" min="1" max="100" value="${data.weeklyGoal}"></div><div class="field" style="align-content:end"><button class="btn" type="submit">Save preferences</button></div></form></section>`;
+        const account=cloudUser?`<p class="small">Signed in as ${escapeHTML(cloudUser.email||'your account')}</p><button class="btn ghost" data-auth="signout">Sign out</button>`:`<form class="settings-form" data-form="auth" data-auth="signin"><div class="field"><label>Email</label><input type="email" name="email" autocomplete="email" required></div><div class="field"><label>Password</label><input type="password" name="password" autocomplete="current-password" minlength="6" required></div><div class="field"><button class="btn" type="submit">Sign in as admin</button></div></form><div style="margin-top:15px;padding-top:14px;border-top:1px solid var(--line)"><p class="small" style="margin:0 0 8px">Forgot your admin password?</p><form class="inline-form" data-form="auth" data-auth="reset"><input type="email" name="email" autocomplete="email" required placeholder="Admin account email"><button class="btn ghost" type="submit">Send reset link</button></form></div>`;
+        return `${appearance}${profile}<section class="card">${panelTitle('Admin access','Only the approved admin can publish content and review suggestions')}<p class="muted" style="margin:0 0 12px">${escapeHTML(cloudStatus)}</p>${account}<div class="row wrap" style="margin-top:13px"><button class="btn ghost" data-action="export-data">Export backup</button></div></section>`;
       }
       function render(){
         document.documentElement.dataset.theme=data.theme||'black';
@@ -1278,6 +1298,15 @@
           if(title.length<2||body.length<3){notify('Add a title and message for the popup.');return;}
           data.popupNotice={id:uid(),title:title.slice(0,100),body:body.slice(0,1000),enabled:f.get('enabled')==='on',createdAt:new Date().toISOString()};
           if(await publishPublicContent()){save();render();notify(data.popupNotice.enabled?'Popup notice published for visitors.':'Popup notice saved and hidden.');}
+        }
+        else if(type==='auth-password-update'){
+          if(!cloudClient){notify('The Supabase connection is not ready. Reload this page and open the reset link again.');return;}
+          const password=String(f.get('password')||''),confirmPassword=String(f.get('confirmPassword')||'');
+          if(password.length<8){notify('Use at least 8 characters for the new password.');return;}
+          if(password!==confirmPassword){notify('The passwords do not match.');return;}
+          const {error}=await cloudClient.auth.updateUser({password});
+          if(error){notify(`Password was not updated: ${error.message}`);return;}
+          form.reset();$('#passwordRecoveryDialog').close();cloudStatus='Admin password updated.';render();notify('Admin password updated.');
         }
         else if(type==='auth'){await authAction(form);return;}
         else if(type==='profile'){data.profile.name=String(f.get('name')||'Student').trim()||'Student';data.profile.program=String(f.get('program')||'').trim();data.weeklyGoal=Math.max(1,Math.min(100,Number(f.get('goal'))||20));save();render();notify('Preferences saved.');}
