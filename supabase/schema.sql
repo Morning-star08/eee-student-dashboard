@@ -68,6 +68,45 @@ create table if not exists public.class_portal_submissions (
   submitted_at timestamptz not null default now()
 );
 
+-- Public mini-game leaderboard. Social handles are optional and visible only
+-- when a player explicitly provides one in the game form.
+create table if not exists public.class_arcade_scores (
+  id uuid primary key default gen_random_uuid(),
+  player_name text not null check (char_length(player_name) between 2 and 24),
+  social_platform text check (social_platform in ('instagram', 'tiktok', 'x', 'linkedin')),
+  social_handle text check (social_handle is null or (char_length(social_handle) between 1 and 40 and social_handle ~ '^[A-Za-z0-9._-]+$')),
+  score integer not null check (score between 1 and 100),
+  created_at timestamptz not null default now(),
+  check ((social_handle is null and social_platform is null) or (social_handle is not null and social_platform is not null))
+);
+
+create index if not exists class_arcade_scores_top_idx
+  on public.class_arcade_scores (score desc, created_at asc);
+alter table public.class_arcade_scores enable row level security;
+revoke all on public.class_arcade_scores from anon, authenticated;
+grant select, insert on public.class_arcade_scores to anon, authenticated;
+
+drop policy if exists "Anyone can view class arcade leaderboard" on public.class_arcade_scores;
+create policy "Anyone can view class arcade leaderboard"
+  on public.class_arcade_scores for select to anon, authenticated using (true);
+
+drop policy if exists "Anyone can submit a class arcade score" on public.class_arcade_scores;
+create policy "Anyone can submit a class arcade score"
+  on public.class_arcade_scores for insert to anon, authenticated
+  with check (
+    char_length(player_name) between 2 and 24
+    and score between 1 and 100
+    and (
+      (social_handle is null and social_platform is null)
+      or (
+        social_handle is not null
+        and char_length(social_handle) between 1 and 40
+        and social_handle ~ '^[A-Za-z0-9._-]+$'
+        and social_platform in ('instagram', 'tiktok', 'x', 'linkedin')
+      )
+    )
+  );
+
 alter table public.class_portal_content enable row level security;
 alter table public.class_portal_admins enable row level security;
 alter table public.class_portal_submissions enable row level security;
