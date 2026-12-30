@@ -72,6 +72,7 @@ create table if not exists public.class_portal_submissions (
 -- when a player explicitly provides one in the game form.
 create table if not exists public.class_arcade_scores (
   id uuid primary key default gen_random_uuid(),
+  player_id text not null,
   player_name text not null check (char_length(player_name) between 2 and 24),
   social_platform text check (social_platform in ('instagram', 'tiktok', 'x', 'linkedin')),
   social_handle text check (social_handle is null or (char_length(social_handle) between 1 and 40 and social_handle ~ '^[A-Za-z0-9._-]+$')),
@@ -80,11 +81,25 @@ create table if not exists public.class_arcade_scores (
   check ((social_handle is null and social_platform is null) or (social_handle is not null and social_platform is not null))
 );
 
+-- Add stable browser-player IDs to any rows created by an earlier schema.
+alter table public.class_arcade_scores add column if not exists player_id text;
+update public.class_arcade_scores set player_id = id::text where player_id is null;
+alter table public.class_arcade_scores alter column player_id set not null;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'class_arcade_scores_player_id_check') then
+    alter table public.class_arcade_scores
+      add constraint class_arcade_scores_player_id_check check (player_id ~ '^[0-9a-f-]{36}$');
+  end if;
+end $$;
+create unique index if not exists class_arcade_scores_player_id_idx
+  on public.class_arcade_scores (player_id);
+
 create index if not exists class_arcade_scores_top_idx
   on public.class_arcade_scores (score desc, created_at asc);
 alter table public.class_arcade_scores enable row level security;
 revoke all on public.class_arcade_scores from anon, authenticated;
-grant select, insert on public.class_arcade_scores to anon, authenticated;
+grant select, insert, update on public.class_arcade_scores to anon, authenticated;
 
 drop policy if exists "Anyone can view class arcade leaderboard" on public.class_arcade_scores;
 create policy "Anyone can view class arcade leaderboard"
@@ -106,6 +121,24 @@ create policy "Anyone can submit a class arcade score"
       )
     )
   );
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'class_arcade_scores'
+      and policyname = 'Players can update their arcade best score'
+  ) then
+    create policy "Players can update their arcade best score"
+      on public.class_arcade_scores for update to anon, authenticated
+      using (true)
+      with check (
+        player_id ~ '^[0-9a-f-]{36}$'
+        and char_length(player_name) between 2 and 24
+        and score between 1 and 100
+      );
+  end if;
+end $$;
 
 alter table public.class_portal_content enable row level security;
 alter table public.class_portal_admins enable row level security;
